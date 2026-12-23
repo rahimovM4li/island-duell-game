@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { playerSkinColor, type PlayerSkinId } from '@shared/multiplayer';
 import type { PartyMemberInfo } from '@shared/protocol';
-import { gameAssets, type CharacterAsset } from './game-assets';
+import { BlockyAnimator, createBlockyCharacter, type BlockyCharacter } from './blocky-character';
+import { createEnvironmentModel, type EnvironmentModelKind } from './environment-models';
+
+/** Lobby actors are posed larger than in-match players so the lineup reads at a glance. */
+const LOBBY_ACTOR_SCALE = 1.5;
 
 const disposeMaterial = (material: THREE.Material | THREE.Material[]) => {
   if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
@@ -24,7 +28,7 @@ export class LobbyScene {
   readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
   private characters: {
     id: string;
-    asset: CharacterAsset;
+    asset: { group: THREE.Group; actor: BlockyCharacter; motion: BlockyAnimator };
     baseX: number;
     baseY: number;
     baseZ: number;
@@ -237,120 +241,71 @@ export class LobbyScene {
   }
 
   private addIslandSilhouettes(): void {
-    const trunkMaterial = new THREE.MeshLambertMaterial({ color: 0x62432a });
-    const pineDark = new THREE.MeshLambertMaterial({ color: 0x205b38 });
-    const pineLight = new THREE.MeshLambertMaterial({ color: 0x397a43 });
-    const broadleaf = new THREE.MeshLambertMaterial({ color: 0x4f8c4e });
-    const pineTierGeometry = new THREE.ConeGeometry(0.92, 1.4, 7);
-    const trunkGeometry = new THREE.CylinderGeometry(0.17, 0.25, 2.3, 7);
-    const crownGeometry = new THREE.IcosahedronGeometry(1.2, 1);
-
-    const makePine = (): THREE.Group => {
-      const group = new THREE.Group();
-      const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
-      trunk.position.y = 1.05;
-      group.add(trunk);
-      [1.55, 2.18, 2.76].forEach((height, index) => {
-        const tier = new THREE.Mesh(pineTierGeometry, index === 1 ? pineLight : pineDark);
-        tier.position.y = height;
-        tier.scale.setScalar(1 - index * 0.17);
-        group.add(tier);
-      });
-      return group;
-    };
-
-    const makeBroadleaf = (): THREE.Group => {
-      const group = new THREE.Group();
-      const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
-      trunk.position.y = 1.12;
-      group.add(trunk);
-      const crown = new THREE.Mesh(crownGeometry, broadleaf);
-      crown.scale.set(1.15, 0.86, 1);
-      crown.position.y = 2.65;
-      group.add(crown);
-      return group;
+    // The lobby borrows the island's own models so the first screen already
+    // shows the art style of the match.
+    const place = (
+      kind: EnvironmentModelKind, variant: number, name: string, parent: THREE.Object3D,
+      x: number, z: number, height: number, yaw: number, castShadow = false,
+    ): void => {
+      const mesh = createEnvironmentModel(kind, variant);
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox!;
+      const scale = height / Math.max(0.01, box.max.y - box.min.y);
+      mesh.name = name;
+      mesh.scale.setScalar(scale);
+      mesh.position.set(x, -box.min.y * scale, z);
+      mesh.rotation.y = yaw;
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
     };
 
     const coreTrees = [
-      [-8.5, -8, 1.02, 'pine'],
-      [-2, -12.5, 0.88, 'broadleaf'],
-      [6.5, -11.5, 0.98, 'pine'],
-      [10, -8, 0.82, 'broadleaf'],
+      [-8.5, -8, 3.6, 'tree_pine', 0],
+      [-2, -12.5, 3.3, 'tree_broadleaf', 0],
+      [6.5, -11.5, 3.5, 'tree_pine', 1],
+      [10, -8, 3.1, 'tree_broadleaf', 1],
     ] as const;
-    coreTrees.forEach(([x, z, scale, type], index) => {
-      const group = type === 'pine' ? makePine() : makeBroadleaf();
-      group.name = `Lobby_BackgroundTree_${index + 1}`;
-      group.position.set(x, 0, z);
-      group.scale.setScalar(scale);
-      group.rotation.y = index * 0.67;
-      this.nature.add(group);
+    coreTrees.forEach(([x, z, height, kind, variant], index) => {
+      place(kind, variant, `Lobby_BackgroundTree_${index + 1}`, this.nature, x, z, height, index * 0.67);
     });
 
     const extraTrees = [
-      [-14, -2.5, 1.06, 'broadleaf'],
-      [-12, 3.5, 0.84, 'pine'],
-      [15, -2.5, 0.94, 'pine'],
-      [11, -5.5, 0.72, 'broadleaf'],
-      [-7, -5, 0.74, 'pine'],
+      [-14, -2.5, 3.8, 'tree_palm', 0],
+      [-12, 3.5, 3.0, 'tree_pine', 1],
+      [15, -2.5, 3.6, 'tree_palm', 1],
+      [11, -5.5, 2.6, 'tree_broadleaf', 0],
+      [-7, -5, 2.7, 'tree_pine', 0],
     ] as const;
-    extraTrees.forEach(([x, z, scale, type], index) => {
-      const group = type === 'pine' ? makePine() : makeBroadleaf();
-      group.name = `Lobby_DetailTree_${index + 1}`;
-      group.position.set(x, 0, z);
-      group.scale.setScalar(scale);
-      group.rotation.y = index * 0.83;
-      this.desktopDetails.add(group);
+    extraTrees.forEach(([x, z, height, kind, variant], index) => {
+      place(kind, variant, `Lobby_DetailTree_${index + 1}`, this.desktopDetails, x, z, height, index * 0.83);
     });
 
-    const rockGeometry = new THREE.DodecahedronGeometry(0.65, 0);
-    const rockMaterials = [
-      new THREE.MeshLambertMaterial({ color: 0x71827a }),
-      new THREE.MeshLambertMaterial({ color: 0x87928a }),
-    ];
     const rocks = [
-      [-8.2, -4.6, 1.1, 0],
-      [6.4, -8.4, 0.82, 1],
-      [11.8, -5.1, 1.3, 0],
-      [-13.2, -1.5, 0.88, 1],
-      [13.5, 1.8, 0.7, 1],
+      [-8.2, -4.6, 1.0, 'rock_boulder'],
+      [6.4, -8.4, 0.7, 'rock_cluster'],
+      [11.8, -5.1, 1.15, 'rock_boulder'],
+      [-13.2, -1.5, 0.6, 'rock_slab'],
+      [13.5, 1.8, 0.55, 'rock_cluster'],
     ] as const;
-    rocks.forEach(([x, z, scale, material], index) => {
-      const rock = new THREE.Mesh(rockGeometry, rockMaterials[material]);
-      rock.name = `Lobby_Rock_${index + 1}`;
-      rock.position.set(x, scale * 0.42, z);
-      rock.scale.set(scale, scale * 0.72, scale * 0.86);
-      rock.rotation.set(index * 0.14, index * 0.49, index * 0.1);
-      rock.receiveShadow = true;
-      (index < 3 ? this.nature : this.desktopDetails).add(rock);
+    rocks.forEach(([x, z, height, kind], index) => {
+      place(kind, 0, `Lobby_Rock_${index + 1}`, index < 3 ? this.nature : this.desktopDetails,
+        x, z, height, index * 0.49);
     });
 
-    const bushGeometry = new THREE.IcosahedronGeometry(0.62, 1);
-    const bushMaterials = [
-      new THREE.MeshLambertMaterial({ color: 0x347044 }),
-      new THREE.MeshLambertMaterial({ color: 0x4b8449 }),
-    ];
     const bushes = [
-      [-5.8, -7.2, 0.95],
-      [4.2, -8.6, 0.8],
-      [-9.8, -2.2, 0.74],
-      [9.4, -4.8, 0.88],
-      [-12.4, 1.7, 0.72],
-      [12.8, 1.2, 0.76],
+      [-5.8, -7.2, 0.9, 'bush'],
+      [4.2, -8.6, 0.75, 'bush'],
+      [-9.8, -2.2, 0.75, 'flowers'],
+      [9.4, -4.8, 0.85, 'bush'],
+      [-12.4, 1.7, 0.45, 'grass'],
+      [12.8, 1.2, 0.75, 'flowers'],
+      [-4.6, -4.2, 0.55, 'grass'],
+      [4.2, -4.8, 0.55, 'grass'],
     ] as const;
-    bushes.forEach(([x, z, scale], index) => {
-      const bush = new THREE.Group();
-      bush.name = `Lobby_Bush_${index + 1}`;
-      const left = new THREE.Mesh(bushGeometry, bushMaterials[index % bushMaterials.length]);
-      left.position.set(-0.42, 0.48, 0);
-      left.scale.set(1, 0.74, 0.9);
-      const right = new THREE.Mesh(bushGeometry, bushMaterials[(index + 1) % bushMaterials.length]);
-      right.position.set(0.42, 0.42, 0.12);
-      right.scale.set(0.88, 0.66, 0.82);
-      bush.add(left, right);
-      bush.position.set(x, 0, z);
-      bush.scale.setScalar(scale);
-      bush.rotation.y = index * 0.78;
-      (index < 4 ? this.nature : this.desktopDetails).add(bush);
+    bushes.forEach(([x, z, height, kind], index) => {
+      place(kind, 0, `Lobby_Bush_${index + 1}`, index < 4 || index >= 6 ? this.nature : this.desktopDetails,
+        x, z, height, index * 0.78);
     });
   }
 
@@ -388,8 +343,13 @@ export class LobbyScene {
       : incoming;
     const positions = this.lineupPositions(roster.length);
     const next = roster.map((member, index) => {
-      const asset = gameAssets.cloneCharacter(playerSkinColor(member.skin));
-      if (!asset) return null;
+      const actor = createBlockyCharacter(playerSkinColor(member.skin));
+      const group = new THREE.Group();
+      group.add(actor.group);
+      actor.group.scale.setScalar(LOBBY_ACTOR_SCALE);
+      // Soles sit 10 cm below the actor origin; lift them onto the stage.
+      actor.group.position.y = 0.1 * LOBBY_ACTOR_SCALE;
+      const asset = { group, actor, motion: new BlockyAnimator(actor) };
       const { x, z } = positions[index];
       const lineupScale = roster.length >= 5
         ? 0.94
@@ -537,7 +497,7 @@ export class LobbyScene {
     ctx.textBaseline = 'middle';
     ctx.font = '700 38px Segoe UI, sans-serif';
     ctx.fillStyle = connected ? '#f4f7f8' : '#9aa9b2';
-    ctx.fillText(`${host ? '★ ' : ''}${name || 'Du'}`, 256, 57);
+    ctx.fillText(`${host ? 'â˜… ' : ''}${name || 'Du'}`, 256, 57);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -555,7 +515,11 @@ export class LobbyScene {
       this.scene.remove(entry.asset.group, entry.label);
       entry.asset.group.traverse((object) => {
         const mesh = object as THREE.Mesh;
-        if (mesh.isMesh) disposeMaterial(mesh.material);
+        // Blocky actors own their geometry and materials.
+        if (mesh.isMesh) {
+          mesh.geometry.dispose();
+          disposeMaterial(mesh.material);
+        }
       });
       entry.label.material.map?.dispose();
       entry.label.material.dispose();
@@ -576,12 +540,13 @@ export class LobbyScene {
     if (this.characters.length === 0) return;
     for (const entry of this.characters) {
       const breathe = this.reduceMotion ? 0 : Math.sin(elapsed * 1.55 + entry.phase);
-      entry.asset.group.position.y = entry.baseY + breathe * 0.018;
       entry.asset.group.rotation.y = CHARACTER_FACING_CAMERA_Y + entry.baseX * -0.025
         + (this.reduceMotion ? 0 : Math.sin(elapsed * 0.32 + entry.phase) * 0.025);
-      const armRest = Number(entry.asset.group.userData.soldierArmRest ?? 0);
-      entry.asset.armLeft.rotation.x = armRest + 0.04 + breathe * 0.025;
-      entry.asset.armRight.rotation.x = armRest - 0.04 - breathe * 0.025;
+      entry.asset.motion.update(1 / 60, {
+        speed: 0, vx: 0, vz: 0, verticalVelocity: 0, grounded: true, sprinting: false, sneaking: false,
+        prone: false, aiming: false, reloadProgress: 0, sinceFire: 10, meleeProgress: 0, hit: 0, hitSide: 0,
+        weapon: null, pitch: 0, lean: 0, time: this.reduceMotion ? 0 : elapsed + entry.phase,
+      });
     }
     if (!this.reduceMotion) {
       this.clouds.children.forEach((cloud, index) => {

@@ -50,21 +50,17 @@ function measure() {
   rig.group.updateMatrixWorld(true);
   const p = (b: THREE.Object3D) => b.getWorldPosition(new THREE.Vector3());
   const local = (b: THREE.Object3D) => rig.group.worldToLocal(p(b)).toArray();
-  const gripError = (hand: THREE.Object3D, name: string) => {
+  const gripError = (palm: THREE.Object3D, name: string) => {
     const grip = rig.weapon.getObjectByName(name);
-    return grip ? hand.localToWorld(new THREE.Vector3(0, 0.085, -0.018)).distanceTo(p(grip)) : 0;
+    return grip ? p(palm).distanceTo(p(grip)) : 0;
   };
-  const wristBend = (forearm: THREE.Object3D, hand: THREE.Object3D) => {
-    const forearmDirection = p(hand).sub(p(forearm)).normalize();
-    const handDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()));
-    return THREE.MathUtils.radToDeg(forearmDirection.angleTo(handDirection));
-  };
-  return { motion: rig.gait.reviewState(), locomotion: rig.locomotion, action: rig.action, height, vy,
+  const sole = (name: string) => new THREE.Box3().setFromObject(rig.group.getObjectByName(name), true).min.y;
+  return { motion: rig.motion.review, locomotion: rig.locomotion, action: rig.action, height, vy,
     feet: [p(rig.footLeft).toArray(), p(rig.footRight).toArray()],
+    toes: [p(rig.actor.toeLeft).toArray(), p(rig.actor.toeRight).toArray()],
     elbows: [local(rig.forearmLeft), local(rig.forearmRight)], shoulders: [local(rig.armLeft), local(rig.armRight)],
-    wrists: [wristBend(rig.forearmLeft, rig.handLeft), wristBend(rig.forearmRight, rig.handRight)],
-    palms: [gripError(rig.handLeft, 'weapon-support-grip'), gripError(rig.handRight, 'weapon-primary-grip')],
-    sole: new THREE.Box3().setFromObject(rig.group.getObjectByName('player_boots'), true).min.y };
+    palms: [gripError(rig.actor.gripLeft, 'weapon-support-grip'), gripError(rig.actor.gripRight, 'weapon-primary-grip')],
+    soles: [sole('player_boot_l'), sole('player_boot_r')] };
 }
 (window as any).__animationReview = { options, reset, step, draw, measure, jump, entities, renderer, scene, camera,
   stop: () => { automatic = false; }, capture: () => renderer.domElement.toDataURL().split(',')[1] };

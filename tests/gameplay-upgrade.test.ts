@@ -146,12 +146,12 @@ describe('weapon animation and material effects', () => {
       { speed: 6, vx: 6, vz: 0, grounded: true });
     entities.update(0.4, 0.4);
     const rig = (entities as any).players.get('runner');
+    // The pelvis turns into the sidestep while the actor keeps facing the aim.
     expect(rig.group.rotation.y).toBe(0);
-    expect(rig.legLeft.rotation.y).toBeLessThan(-0.25);
-    expect(rig.legRight.rotation.y).toBeLessThan(-0.25);
+    expect(rig.actor.hips.rotation.y).toBeLessThan(-0.25);
     expect(Math.abs(rig.group.rotation.z)).toBeLessThan(0.15);
     entities.resetPlayerAnimations();
-    expect(rig.legLeft.position.y).toBe(rig.legLeftY);
+    expect(rig.actor.hips.rotation.y).toBe(0);
     expect(rig.legLeft.rotation.y).toBe(rig.legLeftBase.y);
     entities.dispose();
   });

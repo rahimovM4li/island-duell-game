@@ -46,7 +46,8 @@ test('observer sees armed directional animation through real server snapshots', 
         sample = await page.evaluate((id: string) => (window as any).__ISLAND_DUELL_DIAGNOSTICS__.snapshot().entities.characters.find((c: any) => c.id === id), state.actor);
         return sample?.grounded && sample?.gait?.active && sample.gait.speed > 1;
       }).toBe(true);
-      expect(sample.gait.source).toBe('directional-clips');
+      expect(sample.gait.source).toBe('blocky-procedural');
+      expect(sample.gait.cycleLength).toBeGreaterThan(1);
       expect(sample.gait.active).toBe(true);
       expect(Math.abs(sample.ndcX)).toBeLessThan(1.15);
       samples.push({ direction, view, weapon, sample });

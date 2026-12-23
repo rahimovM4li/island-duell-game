@@ -9,7 +9,10 @@ import { islandMaterial, ISLAND_STYLE } from './art-direction';
 export function buildCombatScenery(gen: WorldGen): THREE.Group {
   const root = new THREE.Group();
   root.name = 'combat-scenery';
-  const stone = islandMaterial('stone'), wood = islandMaterial('wood'), metal = islandMaterial('dark');
+  const stone = islandMaterial('stone'), metal = islandMaterial('dark');
+  // Sun-bleached timber (not the darker weapon 'wood') so barricades read at range.
+  const wood = new THREE.MeshStandardMaterial({ color: 0xa47a4e, roughness: 0.92 });
+  const woodCap = new THREE.MeshStandardMaterial({ color: ISLAND_STYLE.woodEdge, roughness: 0.9 });
   const edge = new THREE.MeshStandardMaterial({ color: ISLAND_STYLE.stoneEdge, roughness: 0.95 });
   const amber = islandMaterial('brass');
   const box = (parent: THREE.Object3D, name: string, w: number, h: number, d: number,
@@ -44,7 +47,7 @@ export function buildCombatScenery(gen: WorldGen): THREE.Group {
         }
       }
     }
-    box(group, 'cap', w - 0.025, 0.08, d - 0.025, 0, h / 2 - 0.04, 0, wooden ? wood : edge);
+    box(group, 'cap', w - 0.025, 0.08, d - 0.025, 0, h / 2 - 0.04, 0, wooden ? woodCap : edge);
     root.add(group);
   };
   for (const poi of gen.pois) {

@@ -59,12 +59,24 @@ describe('remote elimination presentation', () => {
     );
     entities.update(1, 1);
 
-    expect(rig.rotation.x).toBeCloseTo(-Math.PI / 2, 1);
-    expect(rig.position.y).toBeGreaterThan(0.1);
-    expect(rig.position.y).toBeLessThan(0.4);
-    expect(weapon.position.x).toBeCloseTo(0, 2);
-    expect(armLeft.rotation.x).toBeGreaterThan(1.1);
-    expect(armRight.rotation.x).toBeGreaterThan(1.1);
+    // The body lies flat: head and boots at almost the same height, head forward.
+    rig.updateMatrixWorld(true);
+    const at = (name: string) => rig.getObjectByName(name)!.getWorldPosition(new THREE.Vector3());
+    const head = at('player_head');
+    const boot = at('player_foot_l');
+    expect(Math.abs(head.y - boot.y)).toBeLessThan(0.35);
+    expect(head.y).toBeLessThan(0.6);
+    expect(head.z).toBeLessThan(boot.z - 1.2);
+    // The rifle rests ahead of the face, near the centre line, both hands on it.
+    const gun = weapon.getWorldPosition(new THREE.Vector3());
+    expect(gun.z).toBeLessThan(head.z);
+    expect(Math.abs(gun.x)).toBeLessThan(0.2);
+    const support = weapon.getObjectByName('weapon-support-grip');
+    const primary = weapon.getObjectByName('weapon-primary-grip');
+    if (support) expect(at('player_grip_l').distanceTo(support.getWorldPosition(new THREE.Vector3()))).toBeLessThan(0.25);
+    if (primary) expect(at('player_grip_r').distanceTo(primary.getWorldPosition(new THREE.Vector3()))).toBeLessThan(0.05);
+    expect(armLeft.parent).toBeTruthy();
+    expect(armRight.parent).toBeTruthy();
     entities.dispose();
   });
 

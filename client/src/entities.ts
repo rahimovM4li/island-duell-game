@@ -19,12 +19,8 @@ import { droppedPickupPose } from './pickup-drop-animation';
 import { shouldShowSpectatorLabel } from './spectator-labels';
 import { bindGunMechanism, firstPersonWeapon, reloadPose, weaponRecoil, meleeEnvelope } from './first-person-weapon';
 import type { FootGroundSampler } from './soldier-locomotion';
-import { SoldierMotion } from './soldier-motion';
-import { CharacterPoseTransition } from './character-pose-transition';
-import { SoldierCrouchMotion } from './soldier-crouch-motion';
-import { SoldierGunHold } from './soldier-gun-hold';
 import { rigViewWrist, articulateKnifeWrist, viewHandGripWorld, applyKnifeFingers } from './view-hand-wrist';
-import { SoldierHands, attachSoldierKnife } from './soldier-hands';
+import { BlockyAnimator, createBlockyCharacter, type BlockyCharacter } from './blocky-character';
 import { butterflyKnife, applyKnifePose, blendKnifePose, knifePose, KNIFE_DRAW_SECONDS, KNIFE_INSPECT_SECONDS, type KnifePose } from './butterfly-knife';
 
 const PLAYER_COLORS = PLAYER_SKINS.map((skin) => skin.color);
@@ -34,67 +30,52 @@ const FLASH_FACE_WHITE = new THREE.Color(0xffffff);
 
 interface PlayerRig {
   group: THREE.Group;
+  actor: BlockyCharacter;
+  motion: BlockyAnimator;
   nameLabel: THREE.Sprite;
   playerName: string;
   body: THREE.Mesh;
   head: THREE.Mesh;
-  hair?: THREE.Object3D;
+  hair: THREE.Object3D;
   headPivot: THREE.Object3D;
-  skinned: boolean;
   helmet: THREE.Object3D;
   weapon: THREE.Group;
   armLeft: THREE.Object3D;
   armRight: THREE.Object3D;
-  forearmLeft?: THREE.Object3D;
-  forearmRight?: THREE.Object3D;
-  handLeft?: THREE.Object3D;
-  handRight?: THREE.Object3D;
+  forearmLeft: THREE.Object3D;
+  forearmRight: THREE.Object3D;
   legLeft: THREE.Object3D;
   legRight: THREE.Object3D;
-  shinLeft?: THREE.Object3D;
-  shinRight?: THREE.Object3D;
-  footLeft?: THREE.Object3D;
-  footRight?: THREE.Object3D;
-  toeLeft?: THREE.Object3D;
-  toeRight?: THREE.Object3D;
+  shinLeft: THREE.Object3D;
+  shinRight: THREE.Object3D;
+  footLeft: THREE.Object3D;
+  footRight: THREE.Object3D;
   armLeftBase: THREE.Euler;
   armRightBase: THREE.Euler;
-  forearmLeftBase?: THREE.Euler;
-  forearmRightBase?: THREE.Euler;
+  forearmLeftBase: THREE.Euler;
+  forearmRightBase: THREE.Euler;
   legLeftBase: THREE.Euler;
   legRightBase: THREE.Euler;
-  shinLeftBase?: THREE.Euler;
-  shinRightBase?: THREE.Euler;
-  footLeftBase?: THREE.Euler;
-  footRightBase?: THREE.Euler;
+  shinLeftBase: THREE.Euler;
+  shinRightBase: THREE.Euler;
+  footLeftBase: THREE.Euler;
+  footRightBase: THREE.Euler;
   headBase: THREE.Euler;
-  weaponBasePosition: THREE.Vector3;
   lookPitch: number;
   currentWeapon: WeaponType | null;
   animation: CharacterAnimationStateMachine;
   locomotion: LocomotionState;
   action: CharacterAction;
   speed: number;
+  velocityX: number;
+  velocityZ: number;
   verticalVelocity?: number;
-  poseTransition?: CharacterPoseTransition;
-  crouchMotion?: SoldierCrouchMotion;
-  gait?: SoldierMotion;
-  gunHold?: SoldierGunHold;
   mechanism?: ReturnType<typeof bindGunMechanism>;
-  hands?: SoldierHands;
-  motionVelocity?: THREE.Vector3;
-  strideYaw?: number;
-  strideTarget?: number;
-  gunPoseBlend?: number;
-  aimPoseBlend?: number;
-  reloadPoseBlend?: number;
-  footGroundOffset?: number;
-  backwards?: boolean;
   lean?: number;
   leanTarget?: number;
-  legLeftY?: number;
-  legRightY?: number;
   reloadElapsed?: number;
+  /** Seconds since the last observed shot; drives the recoil and the raised muzzle. */
+  sinceFire: number;
   grounded: boolean;
   sprinting: boolean;
   sneaking: boolean;
@@ -754,155 +735,61 @@ export class Entities {
     const nameLabel = spectatorNameLabel(playerName);
     nameLabel.name = `spectator_name_${id}`;
     this.scene.add(nameLabel);
-    const compact = gameAssets.cloneCharacter(color);
-    if (compact) {
-      // Compose world yaw before the local prone pitch. XYZ leaves a prone
-      // body pointing toward world -Z regardless of the player's yaw.
-      compact.group.rotation.order = 'YXZ';
-      const bodyMaterial = compact.body.material as LitPlayerMaterial;
-      const headMaterial = compact.head.material as LitPlayerMaterial;
-      this.scene.add(compact.group);
-      this.players.set(id, {
-        group: compact.group,
-        nameLabel,
-        playerName,
-        body: compact.body,
-        head: compact.head,
-        hair: compact.hair,
-        headPivot: compact.headPivot,
-        skinned: true,
-        hands: new SoldierHands(compact.group),
-        poseTransition: new CharacterPoseTransition(compact.group),
-        crouchMotion: new SoldierCrouchMotion(compact.group),
-        gait: new SoldierMotion(compact.group, this.footGroundSampler),
-        gunHold: new SoldierGunHold(compact.group, this.footGroundSampler),
-        motionVelocity: new THREE.Vector3(),
-        helmet: compact.helmet,
-        weapon: compact.weaponSocket,
-        armLeft: compact.armLeft,
-        armRight: compact.armRight,
-        forearmLeft: compact.forearmLeft,
-        forearmRight: compact.forearmRight,
-        handLeft: compact.handLeft,
-        handRight: compact.handRight,
-        legLeft: compact.legLeft,
-        legRight: compact.legRight,
-        shinLeft: compact.shinLeft,
-        shinRight: compact.shinRight,
-        footLeft: compact.footLeft,
-        footRight: compact.footRight,
-        toeLeft: compact.toeLeft,
-        toeRight: compact.toeRight,
-        armLeftBase: compact.armLeft.rotation.clone(),
-        armRightBase: compact.armRight.rotation.clone(),
-        forearmLeftBase: compact.forearmLeft.rotation.clone(),
-        forearmRightBase: compact.forearmRight.rotation.clone(),
-        legLeftBase: compact.legLeft.rotation.clone(),
-        legRightBase: compact.legRight.rotation.clone(),
-        shinLeftBase: compact.shinLeft.rotation.clone(),
-        shinRightBase: compact.shinRight.rotation.clone(),
-        footLeftBase: compact.footLeft.rotation.clone(),
-        footRightBase: compact.footRight.rotation.clone(),
-        headBase: compact.headPivot.rotation.clone(),
-        weaponBasePosition: compact.weaponSocket.position.clone(),
-        lookPitch: 0,
-        currentWeapon: null,
-        animation: new CharacterAnimationStateMachine(),
-        locomotion: 'idle',
-        action: 'none',
-        speed: 0,
-        grounded: true,
-        sprinting: false,
-        sneaking: false,
-        prone: false,
-        reloading: false,
-        aiming: false,
-        fireT: 0, meleeT: 0, hitT: 0,
-        blindedTarget: 0, blindedBlend: 0,
-        flashT: 0,
-        bodyBaseEmissive: bodyMaterial.emissive.clone(),
-        headBaseEmissive: headMaterial.emissive.clone(),
-        headBaseEmissiveIntensity: headMaterial.emissiveIntensity,
-        alive: true, forcedDeath: false, deathT: -1, deathSide: 1, baseY: 0,
-        celebrating: false, celebrationT: 0, celebrationWeight: 0,
-        celebrationYaw: 0, reducedCelebrationMotion: false,
-      });
-      return;
-    }
-    const group = new THREE.Group();
-    group.rotation.order = 'YXZ';
-    const mat = new THREE.MeshLambertMaterial({ color });
-    const darkMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(color).multiplyScalar(0.62) });
-    const gearMat = new THREE.MeshLambertMaterial({ color: 0x2b333b });   // straps/vest/boots
-    const skinMat = new THREE.MeshLambertMaterial({ color: 0xd8a878 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.38), mat);
-    body.name = 'player_body';
-    body.position.y = 1.08;
-    // chest rig / plate carrier over the torso (reads as a survivor silhouette)
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.42), gearMat);
-    vest.position.set(0, 1.12, 0);
-    const beltStrap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.42), gearMat);
-    beltStrap.position.set(0, 0.78, 0);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.14, 8), gearMat);
-    collar.position.set(0, 1.44, 0);
-    const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), darkMat);
-    shoulderL.position.set(-0.36, 1.4, 0); shoulderL.scale.set(1, 0.8, 1);
-    const shoulderR = shoulderL.clone(); shoulderR.position.x = 0.36;
-    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.32), darkMat);
-    hips.position.y = 0.64;
-    const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.64, 8), darkMat);
-    leftLeg.position.set(-0.17, 0.31, 0);
-    const rightLeg = leftLeg.clone(); rightLeg.position.x = 0.17;
-    const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.14, 0.3), gearMat);
-    bootL.position.set(-0.17, 0.05, 0.04);
-    const bootR = bootL.clone(); bootR.position.x = 0.17;
-    const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.62, 8), mat);
-    leftArm.name = 'player_arm_l_pivot';
-    leftArm.position.set(-0.39, 1.08, 0); leftArm.rotation.z = -0.12;
-    const rightArm = leftArm.clone(); rightArm.name = 'player_arm_r_pivot';
-    rightArm.position.x = 0.39; rightArm.rotation.z = 0.12;
-    const handL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 6), gearMat);
-    handL.position.set(-0.42, 0.79, 0);
-    const handR = handL.clone(); handR.position.x = 0.42;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinMat);
-    head.name = 'player_head';
-    head.position.y = 1.67;
-    const helmet = helmetModel();
-    helmet.position.y = 1.54;
-    helmet.visible = false;
-    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.22), gearMat);
-    backpack.position.set(0, 1.12, 0.3);
-    const bedroll = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.44, 8), mat);
-    bedroll.rotation.z = Math.PI / 2; bedroll.position.set(0, 1.4, 0.34);
-    const weapon = new THREE.Group();
-    weapon.name = 'player_weapon_socket';
-    weapon.position.set(0.34, 1.22, -0.18);
-    weapon.scale.setScalar(0.48);
-    const extras = [
-      vest, beltStrap, collar, shoulderL, shoulderR, hips, leftLeg, rightLeg,
-      bootL, bootR, leftArm, rightArm, handL, handR, backpack, bedroll,
-    ];
-    for (const mesh of [body, head, ...extras]) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-    }
-    group.add(body, head, helmet, weapon, ...extras);
-    this.scene.add(group);
+    const actor = createBlockyCharacter(color);
+    this.scene.add(actor.group);
     this.players.set(id, {
-      group, nameLabel, playerName, body, head, headPivot: head, skinned: false, helmet, weapon, currentWeapon: null,
-      armLeft: leftArm, armRight: rightArm, legLeft: leftLeg, legRight: rightLeg,
-      armLeftBase: leftArm.rotation.clone(), armRightBase: rightArm.rotation.clone(),
-      legLeftBase: leftLeg.rotation.clone(), legRightBase: rightLeg.rotation.clone(),
-      headBase: head.rotation.clone(),
-      weaponBasePosition: weapon.position.clone(), lookPitch: 0,
-      animation: new CharacterAnimationStateMachine(), locomotion: 'idle', action: 'none',
-      speed: 0, grounded: true, sprinting: false, sneaking: false, prone: false,
-      reloading: false, aiming: false, fireT: 0, meleeT: 0, hitT: 0,
+      group: actor.group,
+      actor,
+      motion: new BlockyAnimator(actor),
+      nameLabel,
+      playerName,
+      body: actor.body,
+      head: actor.head,
+      hair: actor.hair,
+      headPivot: actor.headPivot,
+      helmet: actor.helmet,
+      weapon: actor.weaponSocket,
+      armLeft: actor.armLeft,
+      armRight: actor.armRight,
+      forearmLeft: actor.forearmLeft,
+      forearmRight: actor.forearmRight,
+      legLeft: actor.legLeft,
+      legRight: actor.legRight,
+      shinLeft: actor.shinLeft,
+      shinRight: actor.shinRight,
+      footLeft: actor.footLeft,
+      footRight: actor.footRight,
+      armLeftBase: actor.armLeft.rotation.clone(),
+      armRightBase: actor.armRight.rotation.clone(),
+      forearmLeftBase: actor.forearmLeft.rotation.clone(),
+      forearmRightBase: actor.forearmRight.rotation.clone(),
+      legLeftBase: actor.legLeft.rotation.clone(),
+      legRightBase: actor.legRight.rotation.clone(),
+      shinLeftBase: actor.shinLeft.rotation.clone(),
+      shinRightBase: actor.shinRight.rotation.clone(),
+      footLeftBase: actor.footLeft.rotation.clone(),
+      footRightBase: actor.footRight.rotation.clone(),
+      headBase: actor.headPivot.rotation.clone(),
+      lookPitch: 0,
+      currentWeapon: null,
+      animation: new CharacterAnimationStateMachine(),
+      locomotion: 'idle',
+      action: 'none',
+      speed: 0,
+      velocityX: 0,
+      velocityZ: 0,
+      grounded: true,
+      sprinting: false,
+      sneaking: false,
+      prone: false,
+      reloading: false,
+      aiming: false,
+      fireT: 0, meleeT: 0, hitT: 0, sinceFire: 10,
       blindedTarget: 0, blindedBlend: 0,
       flashT: 0,
-      bodyBaseEmissive: (body.material as THREE.MeshLambertMaterial).emissive.clone(),
-      headBaseEmissive: (head.material as THREE.MeshLambertMaterial).emissive.clone(),
-      headBaseEmissiveIntensity: (head.material as THREE.MeshLambertMaterial).emissiveIntensity,
+      bodyBaseEmissive: actor.bodyMaterial.emissive.clone(),
+      headBaseEmissive: actor.headMaterial.emissive.clone(),
+      headBaseEmissiveIntensity: actor.headMaterial.emissiveIntensity,
       alive: true, forcedDeath: false, deathT: -1, deathSide: 1, baseY: 0,
       celebrating: false, celebrationT: 0, celebrationWeight: 0,
       celebrationYaw: 0, reducedCelebrationMotion: false,
@@ -910,31 +797,36 @@ export class Entities {
   }
 
   private resetCelebrationPose(rig: PlayerRig): void {
-    rig.poseTransition?.reset();
     rig.celebrating = false;
     rig.celebrationStart = undefined;
     rig.celebrationT = 0;
     rig.celebrationWeight = 0;
-    rig.gunPoseBlend = rig.aimPoseBlend = rig.reloadPoseBlend = rig.footGroundOffset = 0;
     rig.group.position.y = rig.baseY;
     rig.group.rotation.x = 0;
     rig.group.rotation.y = rig.celebrationYaw;
     rig.group.rotation.z = 0;
     rig.group.scale.set(1, 1, 1);
+    this.restPose(rig);
+  }
+
+  /** Return every joint of the blocky actor to its authored rest transform. */
+  private restPose(rig: PlayerRig): void {
     rig.armLeft.rotation.copy(rig.armLeftBase);
     rig.armRight.rotation.copy(rig.armRightBase);
-    if (rig.forearmLeft && rig.forearmLeftBase) rig.forearmLeft.rotation.copy(rig.forearmLeftBase);
-    if (rig.forearmRight && rig.forearmRightBase) rig.forearmRight.rotation.copy(rig.forearmRightBase);
+    rig.forearmLeft.rotation.copy(rig.forearmLeftBase);
+    rig.forearmRight.rotation.copy(rig.forearmRightBase);
     rig.legLeft.rotation.copy(rig.legLeftBase);
     rig.legRight.rotation.copy(rig.legRightBase);
-    if (rig.shinLeft && rig.shinLeftBase) rig.shinLeft.rotation.copy(rig.shinLeftBase);
-    if (rig.shinRight && rig.shinRightBase) rig.shinRight.rotation.copy(rig.shinRightBase);
-    if (rig.footLeft && rig.footLeftBase) rig.footLeft.rotation.copy(rig.footLeftBase);
-    if (rig.footRight && rig.footRightBase) rig.footRight.rotation.copy(rig.footRightBase);
-    if (rig.legLeftY !== undefined) rig.legLeft.position.y = rig.legLeftY;
-    if (rig.legRightY !== undefined) rig.legRight.position.y = rig.legRightY;
+    rig.shinLeft.rotation.copy(rig.shinLeftBase);
+    rig.shinRight.rotation.copy(rig.shinRightBase);
+    rig.footLeft.rotation.copy(rig.footLeftBase);
+    rig.footRight.rotation.copy(rig.footRightBase);
     rig.headPivot.rotation.copy(rig.headBase);
-    if (!rig.skinned) rig.helmet.rotation.copy(rig.headBase);
+    rig.actor.bodyRoot.position.set(0, 0, 0);
+    rig.actor.bodyRoot.rotation.set(0, 0, 0);
+    rig.actor.hips.rotation.set(0, 0, 0);
+    rig.actor.spine.rotation.set(0, 0, 0);
+    rig.motion.reset();
   }
 
   /** Creates a visible third-person winner when the local first-person player wins. */
@@ -1065,18 +957,14 @@ export class Entities {
 
   private resetAnimationState(rig: PlayerRig): void {
     rig.animation.reset();
-    rig.poseTransition?.reset();
-    rig.gait?.reset();
-    rig.crouchMotion?.reset();
-    rig.gunHold?.reset();
+    rig.motion.reset();
     rig.locomotion = 'idle';
     rig.action = 'none';
     rig.fireT = rig.meleeT = rig.hitT = rig.flashT = 0;
     rig.reloadElapsed = 0;
-    rig.gunPoseBlend = rig.aimPoseBlend = rig.reloadPoseBlend = rig.footGroundOffset = 0;
-    rig.strideYaw = rig.strideTarget = rig.lean = rig.leanTarget = 0;
-    rig.speed = rig.verticalVelocity = 0;
-    rig.motionVelocity?.set(0, 0, 0);
+    rig.sinceFire = 10;
+    rig.lean = rig.leanTarget = 0;
+    rig.speed = rig.verticalVelocity = rig.velocityX = rig.velocityZ = 0;
     rig.grounded = true;
     rig.sprinting = rig.sneaking = rig.prone = rig.aiming = rig.reloading = false;
   }
@@ -1123,17 +1011,9 @@ export class Entities {
     rig.group.rotation.y = yaw;
     rig.speed = Math.max(0, motion.speed ?? rig.speed);
     rig.verticalVelocity = motion.vy ?? 0;
-    rig.motionVelocity?.set(motion.vx ?? 0, 0, motion.vz ?? 0);
-    const localSide = (motion.vx ?? 0) * Math.cos(yaw) - (motion.vz ?? 0) * Math.sin(yaw);
-    const localForward = -(motion.vx ?? 0) * Math.sin(yaw) - (motion.vz ?? 0) * Math.cos(yaw);
-    rig.backwards = localForward < -0.1;
-    let strideTarget = Math.atan2(-localSide, localForward);
-    if (strideTarget > Math.PI / 2) strideTarget -= Math.PI;
-    if (strideTarget < -Math.PI / 2) strideTarget += Math.PI;
-    // A sidestep turns the hips a little; rotating both legs 90 degrees
-    // twists the knees and ankles around the character's vertical axis.
-    rig.strideTarget = rig.speed > 0.3 && !prone
-      ? THREE.MathUtils.clamp(strideTarget * 0.35, -0.38, 0.38) : 0;
+    rig.velocityX = motion.vx ?? 0;
+    rig.velocityZ = motion.vz ?? 0;
+    const localSide = rig.velocityX * Math.cos(yaw) - rig.velocityZ * Math.sin(yaw);
     rig.leanTarget = THREE.MathUtils.clamp(-localSide * 0.012, -0.09, 0.09);
     rig.grounded = motion.grounded ?? rig.grounded;
     rig.sprinting = motion.sprinting ?? false;
@@ -1145,18 +1025,17 @@ export class Entities {
     rig.aiming = aiming;
     rig.lookPitch = pitch;
     rig.helmet.visible = effectiveAlive && helmetEquipped;
-    if (rig.hair) rig.hair.visible = !helmetEquipped;
+    rig.hair.visible = !helmetEquipped;
     if (rig.currentWeapon !== weapon) {
       for (const child of [...rig.weapon.children]) disposeObject(child);
       rig.weapon.clear();
       rig.weapon.add(weaponModel(weapon));
       rig.mechanism = WEAPONS[weapon].kind === 'hitscan' ? bindGunMechanism(rig.weapon) : undefined;
       rig.fireT = rig.meleeT = rig.reloadElapsed = 0;
+      rig.sinceFire = 10;
       rig.currentWeapon = weapon;
     }
     rig.weapon.visible = effectiveAlive;
-    rig.weapon.position.z = rig.skinned ? rig.weaponBasePosition.z
-      : aiming ? -0.28 : rig.weaponBasePosition.z;
   }
 
   removePlayer(id: string): void {
@@ -1191,7 +1070,10 @@ export class Entities {
 
   triggerPlayerFire(id: string): void {
     const rig = this.players.get(id);
-    if (rig) rig.fireT = FIRE_ACTION_DURATION;
+    if (rig) {
+      rig.fireT = FIRE_ACTION_DURATION;
+      rig.sinceFire = 0;
+    }
   }
 
   triggerPlayerMelee(id: string): void {
@@ -1319,18 +1201,8 @@ export class Entities {
       rig.group.rotation.x = 0;
       rig.group.rotation.z = 0;
       rig.group.scale.set(1, 1, 1);
-      rig.armLeft.rotation.copy(rig.armLeftBase);
-      rig.armRight.rotation.copy(rig.armRightBase);
-      if (rig.forearmLeft && rig.forearmLeftBase) rig.forearmLeft.rotation.copy(rig.forearmLeftBase);
-      if (rig.forearmRight && rig.forearmRightBase) rig.forearmRight.rotation.copy(rig.forearmRightBase);
-      rig.legLeft.rotation.copy(rig.legLeftBase);
-      rig.legRight.rotation.copy(rig.legRightBase);
-      if (rig.legLeftY !== undefined) rig.legLeft.position.y = rig.legLeftY;
-      if (rig.legRightY !== undefined) rig.legRight.position.y = rig.legRightY;
-      rig.strideYaw = rig.strideTarget = rig.lean = rig.leanTarget = 0;
+      this.restPose(rig);
       this.resetAnimationState(rig);
-      rig.headPivot.rotation.copy(rig.headBase);
-      if (!rig.skinned) rig.helmet.rotation.copy(rig.headBase);
       rig.lookPitch = 0;
     }
   }
@@ -1714,14 +1586,6 @@ export class Entities {
       }
     }
     for (const rig of this.players.values()) {
-      if (rig.celebrating || rig.deathT >= 0) rig.poseTransition?.reset();
-      else rig.poseTransition?.begin(!rig.grounded ? 'airborne' : rig.prone ? 'prone' : rig.sneaking ? 'crouched' : 'standing');
-      if (rig.celebrating || rig.deathT >= 0 || !rig.grounded || rig.prone || rig.sneaking) rig.gait?.reset();
-      // Procedural states must start from a fresh destination pose. Otherwise
-      // the preceding transition's spine/toe rotations feed back into the next
-      // frame and retain a crouch or running bend indefinitely in prone/air.
-      if (!rig.celebrating && rig.deathT < 0 && (!rig.grounded || rig.prone || rig.sneaking)) rig.gait?.resetPose();
-      if (rig.celebrating || rig.deathT >= 0 || !rig.grounded || rig.prone || !rig.sneaking) rig.crouchMotion?.reset();
       if (rig.celebrating) {
         rig.celebrationT += dt;
         const pose = sampleVictoryPose(rig.celebrationT, rig.celebrationWeight, rig.reducedCelebrationMotion);
@@ -1771,7 +1635,7 @@ export class Entities {
         rig.group.rotation.z = rig.deathSide * fall * 1.32;
         rig.group.rotation.x = -fall * 0.14;
         rig.group.position.y = rig.baseY + Math.sin(progress * Math.PI) * 0.08 - Math.max(0, progress - 0.72) * 0.32;
-        rig.group.scale.set(1, THREE.MathUtils.lerp(1, 0.82, fall), 1);
+        rig.group.scale.set(1, 1, 1);
         rig.weapon.visible = rig.deathT < 0.28;
         if (rig.deathT >= DEATH_ANIMATION_DURATION) rig.group.visible = false;
       } else {
@@ -1789,6 +1653,7 @@ export class Entities {
         rig.fireT = Math.max(0, rig.fireT - dt);
         rig.meleeT = Math.max(0, rig.meleeT - dt);
         rig.hitT = Math.max(0, rig.hitT - dt);
+        rig.sinceFire += dt;
         // Reload is an independent upper-body layer; being hit must not pause
         // its clock while the server continues the reload countdown.
         if (rig.reloading) rig.reloadElapsed = (rig.reloadElapsed ?? 0) + dt;
@@ -1796,170 +1661,35 @@ export class Entities {
           { aiming: rig.aiming, reloading: rig.reloading },
           { fire: rig.fireT > 0, melee: rig.meleeT > 0, hit: rig.hitT > 0 },
         );
-
-        const pose = frame.pose;
-        let actionRootRoll = 0;
-        let actionArmLeftX = 0;
-        let actionArmRightX = 0;
-        let actionWeaponPitch = 0;
-        let actionWeaponRoll = 0;
-        if (rig.action === 'hit') {
-          const phase = 1 - rig.hitT / HIT_ACTION_DURATION;
-          actionRootRoll = Math.sin(phase * Math.PI) * rig.deathSide * 0.095;
-          actionArmLeftX = -Math.sin(phase * Math.PI) * 0.16;
-        } else if (rig.action === 'melee') {
-          const phase = 1 - rig.meleeT / MELEE_ACTION_DURATION;
-          const strike = Math.sin(phase * Math.PI);
-          actionArmRightX = strike * 1.15;
-          actionWeaponPitch = strike * 0.62;
-          actionWeaponRoll = -strike * 0.36;
-        } else if (rig.action === 'fire') {
-          const phase = rig.fireT / FIRE_ACTION_DURATION;
-          actionWeaponPitch = -Math.sin(phase * Math.PI) * 0.16;
-          actionArmLeftX = -Math.sin(phase * Math.PI) * 0.08;
-          actionArmRightX = -Math.sin(phase * Math.PI) * 0.1;
-        } else if (rig.action === 'reload') {
-          const reload = reloadPose(Math.min(0.99, (rig.reloadElapsed ?? 0) / (WEAPONS[rig.currentWeapon ?? 'pistol'].reloadTime ?? 1)));
-          actionArmLeftX = 0.25 + reload.reach * 0.4 + reload.magazine * 0.3;
-          actionArmRightX = -0.2;
-          actionWeaponPitch = 0.28;
-          actionWeaponRoll = -0.35;
-        } else if (rig.action === 'aim' && !rig.prone) {
-          actionArmLeftX = 0.28;
-          actionArmRightX = 0.34;
-        }
-
-        rig.group.scale.set(1, rig.skinned ? 1 : pose.rootScaleY, 1);
-        rig.group.rotation.x = pose.rootPitch;
         rig.lean = THREE.MathUtils.lerp(rig.lean ?? 0, rig.leanTarget ?? 0, 1 - Math.exp(-dt * 9));
-        rig.group.rotation.z = pose.rootRoll + actionRootRoll + (rig.prone ? 0 : rig.lean);
-        rig.group.position.y = rig.baseY + pose.rootHeight;
-        if (rig.skinned) {
-          rig.armLeft.rotation.copy(rig.armLeftBase);
-          rig.armRight.rotation.copy(rig.armRightBase);
-          if (rig.forearmLeftBase) rig.forearmLeft?.rotation.copy(rig.forearmLeftBase);
-          if (rig.forearmRightBase) rig.forearmRight?.rotation.copy(rig.forearmRightBase);
-        }
-        const armSwing = rig.currentWeapon !== 'knife' && !rig.sprinting && !rig.prone ? 0.15 : 1;
-        rig.armLeft.rotation.x = rig.armLeftBase.x + pose.armLeftX * armSwing + actionArmLeftX;
-        rig.armRight.rotation.x = rig.armRightBase.x + pose.armRightX * armSwing + actionArmRightX;
-        rig.armLeft.rotation.z = rig.armLeftBase.z + pose.armLeftZ;
-        rig.armRight.rotation.z = rig.armRightBase.z + pose.armRightZ;
-        if (rig.forearmLeft && rig.forearmLeftBase) {
-          rig.forearmLeft.rotation.x = rig.forearmLeftBase.x + pose.forearmLeftX;
-        }
-        if (rig.forearmRight && rig.forearmRightBase) {
-          rig.forearmRight.rotation.x = rig.forearmRightBase.x + pose.forearmRightX;
-        }
-        const soldierWithGun = rig.skinned
-          && (rig.currentWeapon === 'pistol' || rig.currentWeapon === 'rifle'
-            || rig.currentWeapon === 'shotgun' || rig.currentWeapon === 'sniper');
-        rig.gunPoseBlend = THREE.MathUtils.damp(rig.gunPoseBlend ?? 0, soldierWithGun ? 1 : 0, 13, dt);
-        rig.aimPoseBlend = THREE.MathUtils.damp(rig.aimPoseBlend ?? 0, rig.aiming ? 1 : 0, 11, dt);
-        rig.reloadPoseBlend = THREE.MathUtils.damp(rig.reloadPoseBlend ?? 0, rig.reloading ? 1 : 0, 14, dt);
-        rig.strideYaw = THREE.MathUtils.lerp(rig.strideYaw ?? 0, rig.strideTarget ?? 0, 1 - Math.exp(-dt * 12));
-        const strideSign = rig.backwards && !rig.prone ? -1 : 1;
-        rig.legLeft.rotation.y = rig.legLeftBase.y + rig.strideYaw;
-        rig.legRight.rotation.y = rig.legRightBase.y + rig.strideYaw;
-        rig.legLeft.rotation.x = rig.legLeftBase.x + pose.legLeftX * strideSign;
-        rig.legRight.rotation.x = rig.legRightBase.x + pose.legRightX * strideSign;
-        if (rig.shinLeft && rig.shinLeftBase && rig.shinRight && rig.shinRightBase
-          && rig.footLeft && rig.footLeftBase && rig.footRight && rig.footRightBase) {
-          const reverse = rig.backwards && !rig.prone;
-          rig.shinLeft.rotation.x = rig.shinLeftBase.x
-            + (reverse ? pose.shinRightX : pose.shinLeftX);
-          rig.shinRight.rotation.x = rig.shinRightBase.x
-            + (reverse ? pose.shinLeftX : pose.shinRightX);
-          rig.footLeft.rotation.x = rig.footLeftBase.x
-            + (reverse ? -pose.footRightX : pose.footLeftX);
-          rig.footRight.rotation.x = rig.footRightBase.x
-            + (reverse ? -pose.footLeftX : pose.footRightX);
-        }
-        rig.legLeftY ??= rig.legLeft.position.y;
-        rig.legRightY ??= rig.legRight.position.y;
-        // Preserve boot height during the contact half of the stride. The other foot lifts.
-        const contact = rig.grounded && !rig.prone && !rig.sneaking;
-        if (!rig.skinned) {
-          rig.legLeft.position.y = rig.legLeftY + (contact ? -0.83 * (1 - Math.cos(pose.legLeftX)) + Math.max(0, -pose.legLeftX) * 0.12 : 0);
-          rig.legRight.position.y = rig.legRightY + (contact ? -0.83 * (1 - Math.cos(pose.legRightX)) + Math.max(0, -pose.legRightX) * 0.12 : 0);
-        }
-        rig.legLeft.rotation.z = rig.legLeftBase.z + pose.legLeftZ;
-        rig.legRight.rotation.z = rig.legRightBase.z + pose.legRightZ;
-        if (rig.skinned && rig.grounded && !rig.prone && !rig.sneaking && rig.gait) {
-          rig.gait.update(dt, rig.baseY, rig.motionVelocity!, rig.sprinting,
-            rig.currentWeapon === 'knife' && rig.action !== 'melee', frame.landing * 0.065);
-          rig.footGroundOffset = 0;
-        } else if (rig.skinned && rig.grounded && !rig.prone && rig.toeLeft && rig.toeRight) {
-          rig.gait?.reset();
-          rig.group.updateMatrixWorld(true);
-          const leftHeight = rig.toeLeft.getWorldPosition(new THREE.Vector3()).y;
-          const rightHeight = rig.toeRight.getWorldPosition(new THREE.Vector3()).y;
-          // The snapshot position is about 10 cm above the terrain. The toe
-          // joint is 4 cm above the sole; keep the lower boot near the ground.
-          const toeGround = rig.baseY - 0.06;
-          const desiredOffset = THREE.MathUtils.clamp(
-            toeGround - Math.min(leftHeight, rightHeight), -0.12, 0.12);
-          rig.footGroundOffset = THREE.MathUtils.damp(rig.footGroundOffset ?? 0,
-            desiredOffset, 18, dt);
-        } else {
-          rig.gait?.reset();
-          rig.footGroundOffset = THREE.MathUtils.damp(rig.footGroundOffset ?? 0, 0, 18, dt);
-        }
-        if (rig.skinned) rig.group.position.y += rig.footGroundOffset ?? 0;
-        // The imported head's local +X points to the actor's left.
-        const lookOffset = rig.lookPitch * (rig.skinned ? -0.65 : 0.8);
-        const headPitch = rig.headBase.x + lookOffset + pose.headLift * (rig.skinned ? -1 : 1);
-        if (rig.gait && rig.grounded && !rig.prone && !rig.sneaking) rig.headPivot.rotation.x += lookOffset;
-        else rig.headPivot.rotation.x = headPitch;
-        if (!rig.skinned) rig.helmet.rotation.x = headPitch;
-        rig.weapon.position.x = rig.skinned ? rig.weaponBasePosition.x
-          : THREE.MathUtils.lerp(rig.weaponBasePosition.x, 0, pose.weaponCenter);
-        rig.weapon.rotation.x = rig.lookPitch
-          + (rig.skinned ? 0 : Math.PI / 2 * pose.weaponCenter) + actionWeaponPitch;
-        rig.weapon.rotation.z = actionWeaponRoll;
-        rig.poseTransition?.apply(dt, rig.baseY);
-        if (rig.sneaking && !rig.prone && rig.grounded) {
-          rig.crouchMotion?.update(dt, rig.baseY, rig.motionVelocity!);
-        }
+        rig.group.position.y = rig.baseY;
+        rig.group.rotation.x = 0;
+        rig.group.rotation.z = 0;
+        rig.group.scale.set(1, 1, 1);
+        const reloadTime = WEAPONS[rig.currentWeapon ?? 'pistol'].reloadTime ?? 1;
+        const reloadProgress = rig.reloading ? Math.min(0.99, (rig.reloadElapsed ?? 0) / reloadTime) : -1;
+        rig.motion.update(dt, {
+          speed: rig.speed,
+          vx: rig.velocityX,
+          vz: rig.velocityZ,
+          verticalVelocity: rig.verticalVelocity ?? 0,
+          grounded: rig.grounded,
+          sprinting: rig.sprinting,
+          sneaking: rig.sneaking,
+          prone: rig.prone,
+          aiming: rig.aiming,
+          reloadProgress,
+          sinceFire: rig.sinceFire,
+          meleeProgress: rig.meleeT > 0 ? 1 - rig.meleeT / MELEE_ACTION_DURATION : -1,
+          hit: rig.hitT > 0 ? Math.sin((1 - rig.hitT / HIT_ACTION_DURATION) * Math.PI) : 0,
+          hitSide: rig.deathSide,
+          weapon: rig.currentWeapon,
+          pitch: rig.lookPitch,
+          lean: rig.lean ?? 0,
+          time,
+        });
+        rig.mechanism?.(reloadPose(reloadProgress), weaponRecoil(Math.min(1, rig.sinceFire / FIRE_ACTION_DURATION)));
       }
-      rig.weapon.position.y = rig.skinned ? rig.weaponBasePosition.y : THREE.MathUtils.lerp(
-        rig.weaponBasePosition.y,
-        1.3,
-        rig.aiming ? 1 : 0,
-      );
-      const heldGun = rig.skinned && !rig.celebrating && rig.deathT < 0 && !!rig.mechanism;
-      const remoteReloadProgress = rig.reloading ? Math.min(0.99, (rig.reloadElapsed ?? 0)
-        / (WEAPONS[rig.currentWeapon ?? 'pistol'].reloadTime ?? 1)) : -1;
-      const remoteRecoil = weaponRecoil(1 - rig.fireT / FIRE_ACTION_DURATION);
-      const remotePose = reloadPose(remoteReloadProgress);
-      if (!rig.celebrating && rig.deathT < 0) rig.mechanism?.(remotePose, remoteRecoil);
-      // Relax the support fingers in transit, close them on the new grip.
-      const reach = remotePose.reach;
-      const supportCurl = 0.82 - 1.6 * reach * (1 - reach) + 0.12 * remotePose.boltHand;
-      rig.hands?.update(dt, rig.celebrating ? 0.4 : rig.currentWeapon === 'knife'
-        ? 0.38 + Math.min(1, rig.speed / 6) * 0.28 : supportCurl, 0.98, heldGun ? remoteRecoil : undefined);
-      const gunPlaced = heldGun && rig.gunHold?.update(dt, rig.weapon, {
-        pistol: rig.currentWeapon === 'pistol', aiming: rig.aimPoseBlend ?? 0,
-        sprinting: rig.sprinting && rig.grounded, speed: rig.speed, pitch: rig.lookPitch, firing: rig.fireT > 0,
-        baseY: rig.grounded ? rig.baseY : undefined,
-        stance: rig.prone ? 'prone' : rig.sneaking ? 'crouched' : 'standing',
-        reloadProgress: remoteReloadProgress,
-        recoil: remoteRecoil * 0.08,
-        weight: rig.gunPoseBlend ?? 0,
-      });
-      if (!heldGun) rig.gunHold?.reset();
-      if (rig.skinned && rig.currentWeapon === 'knife') {
-        attachSoldierKnife(rig.weapon);
-      } else if (rig.skinned && rig.weapon.parent && !gunPlaced) {
-        const desired = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-          rig.weapon.rotation.x, 0, rig.weapon.rotation.z,
-        ));
-        rig.group.updateMatrixWorld(true);
-        const handWorld = rig.weapon.parent.getWorldQuaternion(new THREE.Quaternion());
-        const actorWorld = rig.group.getWorldQuaternion(new THREE.Quaternion());
-        rig.weapon.quaternion.copy(handWorld.invert()).multiply(actorWorld).multiply(desired);
-      }
-      if (!rig.celebrating && rig.deathT < 0) rig.poseTransition?.remember(rig.baseY);
       rig.flashT = Math.max(0, rig.flashT - dt);
       rig.blindedBlend += (rig.blindedTarget - rig.blindedBlend) * (1 - Math.exp(-dt * 11));
       const flash = Math.min(1, rig.flashT / 0.08);
@@ -2331,7 +2061,13 @@ export class Entities {
       const center = rig.group.localToWorld(new THREE.Vector3(0, 1.1, 0));
       const ndc = center.project(this.camera);
       return { id, x: pos.x, y: pos.y, z: pos.z, ndcX: ndc.x, ndcY: ndc.y, action: rig.action, locomotion: rig.locomotion,
-        grounded: rig.grounded, gait: rig.gait?.reviewState() ?? null };
+        grounded: rig.grounded,
+        gait: {
+          ...rig.motion.review,
+          source: 'blocky-procedural',
+          speed: Math.hypot(rig.velocityX, rig.velocityZ),
+          active: rig.motion.review.amplitude > 0.05,
+        } };
     });
   }
 

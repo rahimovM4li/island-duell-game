@@ -17,26 +17,56 @@ import { bushAt, MIDDLE_ISLAND_ROOT_Y, type WorldGen } from '@shared/worldgen';
 import { auditWorld, type WorldAuditReport } from '@shared/world-audit';
 import { deriveSeed, mulberry32 } from '@shared/rng';
 import { gameAssets, isSharedAssetResource } from './game-assets';
+import {
+  createEnvironmentInstances, createEnvironmentModel, environmentTint, ENVIRONMENT_VARIANTS,
+  type EnvironmentModelKind,
+} from './environment-models';
 
-const DAY_SKY = new THREE.Color(0x87b8dc);
+const DAY_SKY = new THREE.Color(0x6fb3e0);
 const NIGHT_SKY = new THREE.Color(0x0a1020);
-const DAY_FOGC = new THREE.Color(0xa8c8dc);
+const DAY_FOGC = new THREE.Color(0xc4dde6);
 const NIGHT_FOGC = new THREE.Color(0x0c1424);
-const TERRAIN_SAND = new THREE.Color(ISLAND_STYLE.sand);
-const TERRAIN_GRASS = new THREE.Color(ISLAND_STYLE.grass);
-const TERRAIN_STONE = new THREE.Color(ISLAND_STYLE.stone);
-const TERRAIN_TRAIL = new THREE.Color(ISLAND_STYLE.trail);
-const TERRAIN_STEEP = new THREE.Color(0x7d7568);
-
-const LIGHTING_STYLE: Record<LightingPreset, {
-  sky: number; fog: number; sun: number; water: number;
-  sunIntensity: number; hemiIntensity: number; elevation: number; azimuth: number;
-}> = {
-  day: { sky: 0x9bbfce, fog: 0xb6c8c5, sun: 0xffebce, water: 0x397e8c, sunIntensity: 1.35, hemiIntensity: 1.15, elevation: 1.05, azimuth: 0.55 },
-  dawn: { sky: 0xd3a18a, fog: 0xd8b39d, sun: 0xffbd72, water: 0x496e91, sunIntensity: 1.08, hemiIntensity: 0.72, elevation: 0.32, azimuth: -0.75 },
-  sunset: { sky: 0xa15f6c, fog: 0xb77b79, sun: 0xff854c, water: 0x3c5276, sunIntensity: 0.88, hemiIntensity: 0.55, elevation: 0.2, azimuth: 0.95 },
-  night: { sky: 0x0a1020, fog: 0x0c1424, sun: 0x9db8e8, water: 0x142d4b, sunIntensity: 0.16, hemiIntensity: 0.2, elevation: 0.22, azimuth: 2.1 },
+const TERRAIN = {
+  seabed: new THREE.Color(0x3f9c98),
+  wetSand: new THREE.Color(0xcdb07a),
+  foam: new THREE.Color(0xf1ead2),
+  sand: new THREE.Color(ISLAND_STYLE.sand),
+  sandLight: new THREE.Color(0xf0dfae),
+  grassDeep: new THREE.Color(0x628b42),
+  grass: new THREE.Color(ISLAND_STYLE.grass),
+  grassSun: new THREE.Color(0x9cb85a),
+  meadow: new THREE.Color(0xb4b75a),
+  highland: new THREE.Color(0x87a052),
+  cliff: new THREE.Color(0x9a8670),
+  cliffDark: new THREE.Color(0x7a6a58),
+  trail: new THREE.Color(ISLAND_STYLE.trail),
+  trailEdge: new THREE.Color(0xa99a5e),
 };
+
+type LightingStyle = {
+  sky: number; skyTop: number; fog: number; sun: number; water: number; hemiSky: number; hemiGround: number;
+  sunIntensity: number; hemiIntensity: number; elevation: number; azimuth: number;
+};
+const LIGHTING_STYLE: Record<LightingPreset, LightingStyle> = {
+  day: { sky: 0xc4dde6, skyTop: 0x3f8fd6, fog: 0xc4dde6, sun: 0xfff0d4, water: 0x2f97ad, hemiSky: 0xd4ecff, hemiGround: 0x8c7d58, sunIntensity: 1.6, hemiIntensity: 1.3, elevation: 0.92, azimuth: 0.55 },
+  dawn: { sky: 0xe6b496, skyTop: 0x7e95c4, fog: 0xe0b59c, sun: 0xffbd72, water: 0x4a7fa0, hemiSky: 0xf2d1bc, hemiGround: 0x6b5340, sunIntensity: 1.3, hemiIntensity: 0.8, elevation: 0.32, azimuth: -0.75 },
+  sunset: { sky: 0xd98a6c, skyTop: 0x5d5a92, fog: 0xc98576, sun: 0xff8a4c, water: 0x3f5f84, hemiSky: 0xf0b49a, hemiGround: 0x5a4034, sunIntensity: 1.05, hemiIntensity: 0.62, elevation: 0.2, azimuth: 0.95 },
+  night: { sky: 0x0c1424, skyTop: 0x050a16, fog: 0x0c1424, sun: 0x9db8e8, water: 0x142d4b, hemiSky: 0xa8c0f0, hemiGround: 0x3a463e, sunIntensity: 0.16, hemiIntensity: 0.24, elevation: 0.22, azimuth: 2.1 },
+};
+
+/** Smooth 2D value noise in [0, 1] (deterministic, terrain tinting only). */
+function hash2(x: number, z: number): number {
+  let h = Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function valueNoise(x: number, z: number): number {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
 
 function disposeObject(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
@@ -60,36 +90,68 @@ function disposeObject(root: THREE.Object3D): void {
   geometries.forEach((geometry) => geometry.dispose());
 }
 
-function terrainColor(h: number, steep: number, result: THREE.Color): void {
-  // sand → grass → rock by height, rockier when steep
-  if (h < 1.4) result.copy(TERRAIN_SAND);
-  else if (h < 2.2) result.lerpColors(TERRAIN_SAND, TERRAIN_GRASS, (h - 1.4) / 0.8);
-  else if (h < 9) result.copy(TERRAIN_GRASS);
-  else result.lerpColors(TERRAIN_GRASS, TERRAIN_STONE, Math.min(1, (h - 9) / 5));
-  if (steep > 0.55) result.lerp(TERRAIN_STEEP, Math.min(1, (steep - 0.55) * 2));
-}
-
-function grassClumpGeometry(): THREE.BufferGeometry {
-  const positions: number[] = [];
-  for (let i = 0; i < 9; i++) {
-    const angle = i * 2.399;
-    const radius = 0.08 + (i % 3) * 0.13;
-    const cx = Math.cos(angle) * radius;
-    const cz = Math.sin(angle) * radius;
-    const width = 0.09 + (i % 2) * 0.035;
-    const height = 0.9 + (i % 4) * 0.17;
-    const sideX = Math.cos(angle + Math.PI / 2) * width;
-    const sideZ = Math.sin(angle + Math.PI / 2) * width;
-    positions.push(
-      cx - sideX, 0, cz - sideZ,
-      cx + sideX, 0, cz + sideZ,
-      cx + Math.cos(angle) * 0.08, height, cz + Math.sin(angle) * 0.08,
-    );
+function terrainColor(x: number, z: number, h: number, steep: number, result: THREE.Color): void {
+  const broad = valueNoise(x * 0.035 + 17, z * 0.035 - 5);
+  const fine = valueNoise(x * 0.21, z * 0.21);
+  if (h < -0.05) {
+    // Seabed reads through the translucent water as a turquoise shelf.
+    result.lerpColors(TERRAIN.wetSand, TERRAIN.seabed, Math.min(1, -h / 2.2));
+  } else if (h < 0.35) {
+    result.lerpColors(TERRAIN.foam, TERRAIN.wetSand, THREE.MathUtils.smoothstep(h, 0.02, 0.3));
+  } else if (h < 1.25) {
+    result.lerpColors(TERRAIN.wetSand, TERRAIN.sand, THREE.MathUtils.smoothstep(h, 0.35, 0.8));
+    result.lerp(TERRAIN.sandLight, fine * 0.45);
+  } else {
+    result.lerpColors(TERRAIN.grassDeep, TERRAIN.grass, THREE.MathUtils.smoothstep(broad, 0.2, 0.65));
+    result.lerp(TERRAIN.grassSun, THREE.MathUtils.smoothstep(fine, 0.55, 0.95) * 0.45);
+    // Sun-bleached meadow patches and drier uplands break up the green.
+    result.lerp(TERRAIN.meadow, THREE.MathUtils.smoothstep(broad, 0.7, 0.92) * 0.45);
+    result.lerp(TERRAIN.highland, THREE.MathUtils.smoothstep(h, 9, 15) * 0.4);
+    // Grass fringe fades into the dune.
+    const dune = 1 - THREE.MathUtils.smoothstep(h, 1.25, 2.1);
+    result.lerp(TERRAIN.sand, dune * (0.75 - fine * 0.3));
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
-  return geo;
+  if (steep > 0.45) {
+    const rock = THREE.MathUtils.smoothstep(steep, 0.45, 0.8);
+    TMP_CLIFF.lerpColors(TERRAIN.cliff, TERRAIN.cliffDark, fine);
+    result.lerp(TMP_CLIFF, rock * 0.9);
+  }
+}
+const TMP_CLIFF = new THREE.Color();
+
+/**
+ * The authored arena shipped with a cool blue-grey palette that clashed with
+ * the warm island. Re-grade its named materials into the shared sandstone /
+ * moss palette (absolute values, so repeated matches stay idempotent).
+ */
+const MIDDLE_ISLAND_PALETTE: Record<string, number> = {
+  Arena_Floor_BlueGray: 0xb3a892,
+  Arena_Ground_Inset: 0x8a7f6c,
+  Arena_Path_MutedBlue: 0xc7b28a,
+  Arena_Path_MutedSand: 0xd3c39e,
+  Arena_Stone_BlueGray: 0x9d9587,
+  Arena_Stone_Dark: 0x716a60,
+  Arena_Stone_SoftGray: 0xbdb3a0,
+  Arena_Rock_Moss: 0x7d9b45,
+  Arena_Grass_Detail: 0x6c9c3a,
+  Arena_Nature_Desaturated: 0x5f9233,
+  Arena_Nature_Dark: 0x8f897d,
+};
+function restyleMiddleIsland(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      const hex = MIDDLE_ISLAND_PALETTE[material.name];
+      const standard = material as THREE.MeshStandardMaterial;
+      if (hex === undefined || !standard.color) continue;
+      standard.color.setHex(hex);
+      if (!standard.flatShading) {
+        standard.flatShading = true;
+        standard.needsUpdate = true;
+      }
+    }
+  });
 }
 
 export class World {
@@ -97,6 +159,7 @@ export class World {
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
   private water: THREE.Mesh;
+  private sky: THREE.Mesh;
   private zoneMesh: THREE.Mesh;
   private zoneTargetMesh: THREE.Mesh;
   private fog: THREE.Fog;
@@ -104,6 +167,7 @@ export class World {
   private depletedNodes = new Set<number>();
   private resourceRemnants = new Map<number, THREE.Object3D>();
   private grassMesh: THREE.InstancedMesh | null = null;
+  private flowerMesh: THREE.InstancedMesh | null = null;
   private localFadedBush: number | null = null;
   private lightingPreset: LightingPreset | null = null;
   private nightTorches = new THREE.Group();
@@ -120,8 +184,9 @@ export class World {
     this.scene.fog = this.fog;
     this.scene.background = DAY_SKY.clone();
 
-    this.hemi = new THREE.HemisphereLight(0xcfe8ff, 0x4a5d3a, 0.9);
+    this.hemi = new THREE.HemisphereLight(0xd4ecff, 0x7a6a45, 1.0);
     this.scene.add(this.hemi);
+    this.sky = this.buildSky();
     this.sun = new THREE.DirectionalLight(0xfff2d8, 1.4);
     this.sun.position.set(60, 90, 40);
     this.sun.castShadow = true;
@@ -133,6 +198,8 @@ export class World {
     this.sun.shadow.camera.near = 8;
     this.sun.shadow.camera.far = 220;
     this.sun.shadow.bias = -0.00045;
+    // Large flat arena floors showed shadow acne stripes without a normal offset.
+    this.sun.shadow.normalBias = 0.035;
     this.scene.add(this.sun);
 
     this.buildTerrain();
@@ -158,7 +225,7 @@ export class World {
   // ---------- terrain: 8×8 chunks of 32 m, vertex-colored ----------
   private buildTerrain(): void {
     const p = this.gen.params;
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const color = new THREE.Color();
     const cellsPerChunk = CHUNK_SIZE / TERRAIN_CELL; // 16
     for (let cz = 0; cz < CHUNKS_PER_SIDE; cz++) {
@@ -179,13 +246,16 @@ export class World {
             const hx = sampleHeight(p, x + 1, z) - sampleHeight(p, x - 1, z);
             const hz = sampleHeight(p, x, z + 1) - sampleHeight(p, x, z - 1);
             const steep = Math.min(1, Math.hypot(hx, hz) / 2);
-            terrainColor(h, steep, color);
+            terrainColor(x, z, h, steep, color);
             let pathDistance = Infinity;
             for (const route of this.gen.combatRoutes) {
               pathDistance = Math.min(pathDistance, routeDistance(route, x, z));
             }
-            const pathBlend = 1 - THREE.MathUtils.smoothstep(pathDistance, 0.5, 2.1);
-            color.lerp(TERRAIN_TRAIL, pathBlend * 0.7);
+            // Worn dirt trail with a softer, grassy shoulder.
+            const pathBlend = 1 - THREE.MathUtils.smoothstep(pathDistance, 0.4, 1.9);
+            const shoulder = 1 - THREE.MathUtils.smoothstep(pathDistance, 1.6, 3.2);
+            if (h > 1.25) color.lerp(TERRAIN.trailEdge, shoulder * 0.3);
+            color.lerp(TERRAIN.trail, pathBlend * 0.82);
             col[i3] = color.r; col[i3 + 1] = color.g; col[i3 + 2] = color.b;
           }
         }
@@ -207,10 +277,57 @@ export class World {
     }
   }
 
+  /**
+   * Gradient sky dome: drawn first at infinite depth with the camera's
+   * rotation only, so it needs no per-frame transform. Its horizon colour is
+   * the fog colour, which makes distant islands melt into the sky.
+   */
+  private buildSky(): THREE.Mesh {
+    const material = new THREE.ShaderMaterial({
+      name: 'island-sky',
+      uniforms: {
+        topColor: { value: new THREE.Color(LIGHTING_STYLE.day.skyTop) },
+        horizonColor: { value: DAY_FOGC.clone() },
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = position;
+          vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+          gl_Position = clip.xyww;
+        }`,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 horizonColor;
+        varying vec3 vDir;
+        void main() {
+          float h = normalize(vDir).y;
+          float t = pow(clamp(h, 0.0, 1.0), 0.55);
+          vec3 col = mix(horizonColor, topColor, t);
+          gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
+        }`,
+      depthWrite: false,
+      side: THREE.BackSide,
+      fog: false,
+      // Like scene.fog/background colours: untone-mapped, so the horizon
+      // matches fully fogged geometry exactly.
+      toneMapped: false,
+    });
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), material);
+    sky.name = 'sky-dome';
+    sky.frustumCulled = false;
+    sky.renderOrder = -1000;
+    this.scene.add(sky);
+    return sky;
+  }
+
   private buildWater(): THREE.Mesh {
     const geo = new THREE.PlaneGeometry(900, 900, 80, 80);
-    const mat = new THREE.MeshLambertMaterial({
-      color: 0x2a6d9e, transparent: true, opacity: 0.82,
+    // Faceted, glinting stylised sea; flat shading derives normals on the GPU.
+    const mat = new THREE.MeshPhongMaterial({
+      color: LIGHTING_STYLE.day.water, transparent: true, opacity: 0.8,
+      flatShading: true, shininess: 70, specular: 0x6f8f99,
     });
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = -Math.PI / 2;
@@ -236,45 +353,17 @@ export class World {
     root.visible = false;
     root.userData.torchCount = positions.length;
     const tmp = new THREE.Object3D();
-    const compact = gameAssets.createEnvironmentInstances('torch', positions.length);
-    if (compact) {
-      positions.forEach((position, index) => {
-        tmp.position.set(position.x, position.y, position.z);
-        tmp.rotation.set(0, (index * 2.399) % (Math.PI * 2), 0);
-        tmp.scale.setScalar(1);
-        tmp.updateMatrix();
-        compact.setMatrixAt(index, tmp.matrix);
-      });
-      compact.instanceMatrix.needsUpdate = true;
-      compact.castShadow = false;
-      compact.receiveShadow = true;
-      root.add(compact);
-    } else {
-      const pole = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.06, 0.1, 2.25, 7),
-        new THREE.MeshLambertMaterial({ color: 0x68452b, flatShading: true }),
-        positions.length,
-      );
-      const basket = new THREE.InstancedMesh(
-        new THREE.TorusGeometry(0.16, 0.025, 4, 8),
-        new THREE.MeshLambertMaterial({ color: 0x282e32, flatShading: true }),
-        positions.length,
-      );
-      positions.forEach((position, index) => {
-        tmp.position.set(position.x, position.y + 1.125, position.z);
-        tmp.rotation.set(0, 0, 0);
-        tmp.updateMatrix();
-        pole.setMatrixAt(index, tmp.matrix);
-        tmp.position.y = position.y + 2.3;
-        tmp.rotation.x = Math.PI / 2;
-        tmp.updateMatrix();
-        basket.setMatrixAt(index, tmp.matrix);
-      });
-      pole.instanceMatrix.needsUpdate = true;
-      basket.instanceMatrix.needsUpdate = true;
-      pole.receiveShadow = basket.receiveShadow = true;
-      root.add(pole, basket);
-    }
+    const stands = createEnvironmentInstances('torch', positions.length);
+    positions.forEach((position, index) => {
+      tmp.position.set(position.x, position.y, position.z);
+      tmp.rotation.set(0, (index * 2.399) % (Math.PI * 2), 0);
+      tmp.scale.setScalar(1);
+      tmp.updateMatrix();
+      stands.setMatrixAt(index, tmp.matrix);
+    });
+    stands.instanceMatrix.needsUpdate = true;
+    stands.castShadow = false;
+    root.add(stands);
 
     const outerFlame = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.15, 0.58, 7),
@@ -313,9 +402,9 @@ export class World {
     this.scene.add(root);
   }
 
-  // ---------- vegetation: instanced trunks/foliage/rocks/bushes ----------
+  // ---------- vegetation: one instanced batch per silhouette ----------
   private buildVegetation(): void {
-    // Keep both art paths free of grass piercing floors, cover and loot crates.
+    // Keep grass and flowers out of floors, cover and loot crates.
     const grassClearance = new PlacementMap();
     for (const part of this.gen.centralStructures) {
       if (part.shape === 'cylinder') grassClearance.reserveCircle(part.x, part.z, part.radius);
@@ -328,272 +417,79 @@ export class World {
         part.d * Math.abs(Math.cos(pitch)) + part.h * Math.abs(Math.sin(pitch)), part.rotY);
     }
     for (const crate of this.gen.crates) grassClearance.reserveCircle(crate.x, crate.z, 0.8);
-    if (this.buildCompactVegetation(grassClearance)) return;
-    const trees = this.gen.vegetation.filter((v) => v.kind === 'tree');
-    const rocks = this.gen.vegetation.filter((v) => v.kind === 'rock');
-    const bushes = this.gen.vegetation.filter((v) => v.kind === 'bush');
+
     const tmp = new THREE.Object3D();
-
-    // Keep all three biomes readable even while compact GLBs are unavailable:
-    // tiered pine, round broadleaf and a tall palm with radial fronds.
-    type TreePart = {
-      geometry: THREE.BufferGeometry;
-      material: THREE.Material;
-      y: number;
-      x?: number;
-      z?: number;
-      scale?: [number, number, number];
-      rotY?: number;
-      rotZ?: number;
-    };
-    const bark = new THREE.MeshLambertMaterial({ color: 0x60432b, flatShading: true });
-    const palmBark = new THREE.MeshLambertMaterial({ color: 0x8d6b3f, flatShading: true });
-    const pineDark = new THREE.MeshLambertMaterial({ color: 0x275c2d, flatShading: true });
-    const pineMid = new THREE.MeshLambertMaterial({ color: 0x34733a, flatShading: true });
-    const leafDark = new THREE.MeshLambertMaterial({ color: 0x356c31, flatShading: true });
-    const leafLight = new THREE.MeshLambertMaterial({ color: 0x579248, flatShading: true });
-    const palmLeaf = new THREE.MeshLambertMaterial({ color: 0x3f8a43, flatShading: true });
-    const treeMeshes: THREE.InstancedMesh[] = [];
-    const buildTreeVariant = (
-      variant: 'pine' | 'broadleaf' | 'palm',
-      entries: typeof trees,
-      parts: TreePart[],
-    ): void => {
-      const meshes = parts.map((part) => new THREE.InstancedMesh(part.geometry, part.material, entries.length));
-      if (meshes[0]) meshes[0].userData.treeVariant = variant;
+    const tint = new THREE.Color();
+    const groups = new Map<string, { kind: EnvironmentModelKind; variant: number; entries: WorldGen['vegetation'] }>();
+    for (const veg of this.gen.vegetation) {
+      const kind: EnvironmentModelKind = veg.kind === 'tree' ? `tree_${veg.variant as 'pine' | 'broadleaf' | 'palm'}`
+        : veg.kind === 'rock' ? `rock_${veg.variant as 'boulder' | 'slab' | 'cluster'}` : 'bush';
+      const variant = veg.id % (ENVIRONMENT_VARIANTS[kind] ?? 1);
+      const key = `${kind}:${variant}`;
+      const group = groups.get(key) ?? { kind, variant, entries: [] };
+      group.entries.push(veg);
+      groups.set(key, group);
+    }
+    const meshes: THREE.InstancedMesh[] = [];
+    for (const { kind, variant, entries } of groups.values()) {
+      const mesh = createEnvironmentInstances(kind, entries.length, variant);
+      if (kind.startsWith('tree_')) mesh.userData.treeVariant = kind.slice('tree_'.length);
       entries.forEach((v, i) => {
-        const cos = Math.cos(v.rot), sin = Math.sin(v.rot);
-        const matrices: THREE.Matrix4[] = [];
-        parts.forEach((part, partIndex) => {
-          const ox = part.x ?? 0, oz = part.z ?? 0;
-          tmp.position.set(
-            v.x + (ox * cos - oz * sin) * v.scale,
-            v.y + part.y * v.scale,
-            v.z + (ox * sin + oz * cos) * v.scale,
-          );
-          const [sx, sy, sz] = part.scale ?? [1, 1, 1];
-          tmp.scale.set(v.scale * sx, v.scale * sy, v.scale * sz);
-          tmp.rotation.set(0, v.rot + (part.rotY ?? 0), part.rotZ ?? 0);
-          tmp.updateMatrix();
-          meshes[partIndex].setMatrixAt(i, tmp.matrix);
-          matrices.push(tmp.matrix.clone());
-        });
-        this.resourceInstances.set(v.id, { meshes, matrices, index: i });
-      });
-      treeMeshes.push(...meshes);
-    };
-    buildTreeVariant('pine', trees.filter((tree) => tree.variant === 'pine'), [
-      { geometry: new THREE.CylinderGeometry(0.2, 0.44, 3.3, 8), material: bark, y: 1.65 },
-      { geometry: new THREE.ConeGeometry(2.35, 2.9, 8), material: pineDark, y: 3.5 },
-      { geometry: new THREE.ConeGeometry(1.85, 3.4, 8), material: pineMid, y: 4.7, rotY: 0.5 },
-      { geometry: new THREE.ConeGeometry(1.2, 2.9, 8), material: pineMid, y: 5.8, scale: [0.9, 0.9, 0.9], rotY: 1 },
-    ]);
-    buildTreeVariant('broadleaf', trees.filter((tree) => tree.variant === 'broadleaf'), [
-      { geometry: new THREE.CylinderGeometry(0.32, 0.55, 4.5, 9), material: bark, y: 2.25 },
-      { geometry: new THREE.IcosahedronGeometry(1, 1), material: leafDark, y: 4.5, x: -0.75, scale: [1.55, 1.2, 1.5] },
-      { geometry: new THREE.IcosahedronGeometry(1, 1), material: leafLight, y: 4.9, x: 0.75, scale: [1.6, 1.35, 1.55], rotY: 0.6 },
-      { geometry: new THREE.IcosahedronGeometry(1, 1), material: leafLight, y: 5.7, z: 0.1, scale: [1.45, 1.25, 1.4], rotY: 1.1 },
-    ]);
-    const palmParts: TreePart[] = [
-      { geometry: new THREE.CylinderGeometry(0.22, 0.4, 5.4, 9), material: palmBark, y: 2.7, rotZ: 0.08 },
-    ];
-    for (let frond = 0; frond < 6; frond++) {
-      const angle = (frond / 6) * Math.PI * 2;
-      palmParts.push({
-        geometry: new THREE.IcosahedronGeometry(1, 0), material: palmLeaf,
-        x: Math.cos(angle) * 1.05, y: 5.5 - (frond % 2) * 0.16, z: Math.sin(angle) * 1.05,
-        scale: [1.85, 0.18, 0.55], rotY: -angle,
-      });
-    }
-    buildTreeVariant('palm', trees.filter((tree) => tree.variant === 'palm'), palmParts);
-
-    // Rocks as a two-boulder cluster with a bit more facet detail.
-    const rockGeo = new THREE.IcosahedronGeometry(1.1, 1);
-    const rockMat = new THREE.MeshLambertMaterial({ color: 0x8a857a, flatShading: true });
-    const rock = new THREE.InstancedMesh(rockGeo, rockMat, rocks.length);
-    const rock2 = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(0.62, 0),
-      new THREE.MeshLambertMaterial({ color: 0x7c776d, flatShading: true }),
-      rocks.length,
-    );
-    rocks.forEach((v, i) => {
-      tmp.position.set(v.x, v.y + 0.55 * v.scale, v.z);
-      tmp.scale.set(v.scale, v.scale * 0.78, v.scale);
-      tmp.rotation.set(0.12, v.rot, 0.08);
-      tmp.updateMatrix();
-      rock.setMatrixAt(i, tmp.matrix);
-      const cos = Math.cos(v.rot), sin = Math.sin(v.rot);
-      tmp.position.set(v.x + cos * 0.95 * v.scale, v.y + 0.32 * v.scale, v.z + sin * 0.95 * v.scale);
-      tmp.scale.set(v.scale, v.scale * 0.7, v.scale);
-      tmp.rotation.set(0.1, v.rot + 1.3, 0.15);
-      tmp.updateMatrix();
-      rock2.setMatrixAt(i, tmp.matrix);
-      const meshes = [rock, rock2];
-      const matrices = meshes.map((mesh) => { const matrix = new THREE.Matrix4(); mesh.getMatrixAt(i, matrix); return matrix; });
-      this.resourceInstances.set(v.id, { meshes, matrices, index: i });
-    });
-
-    const bushGeo = new THREE.SphereGeometry(0.74, 8, 6);
-    const bushMeshes = [
-      new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({ color: 0x2c5a2e, flatShading: true }), bushes.length),
-      new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({ color: 0x3c7a37, flatShading: true }), bushes.length),
-      new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({ color: 0x4f9044, flatShading: true }), bushes.length),
-    ];
-    bushes.forEach((v, i) => {
-      const lobes = [
-        { x: -0.42, y: 0.7, z: 0.05, sx: 1.05, sy: 0.84, sz: 0.92 },
-        { x: 0.4, y: 0.74, z: -0.08, sx: 1, sy: 0.88, sz: 1.02 },
-        { x: 0, y: 1.18, z: 0.02, sx: 0.88, sy: 0.76, sz: 0.86 },
-      ];
-      const matrices: THREE.Matrix4[] = [];
-      lobes.forEach((lobe, lobeIndex) => {
-        const cos = Math.cos(v.rot), sin = Math.sin(v.rot);
-        const ox = (lobe.x * cos - lobe.z * sin) * v.scale;
-        const oz = (lobe.x * sin + lobe.z * cos) * v.scale;
-        tmp.position.set(v.x + ox, v.y + lobe.y * v.scale, v.z + oz);
-        tmp.scale.set(v.scale * lobe.sx, v.scale * lobe.sy, v.scale * lobe.sz);
-        tmp.rotation.set(0, v.rot + lobeIndex * 0.7, 0);
-        tmp.updateMatrix();
-        bushMeshes[lobeIndex].setMatrixAt(i, tmp.matrix);
-        const matrix = new THREE.Matrix4();
-        bushMeshes[lobeIndex].getMatrixAt(i, matrix);
-        matrices.push(matrix);
-      });
-      this.resourceInstances.set(v.id, { meshes: bushMeshes, matrices, index: i });
-    });
-
-    // Dense, deterministic grass clumps provide readable concealment without collision.
-    const grassRng = mulberry32(deriveSeed(this.gen.seed, 'cover-grass'));
-    const grassPositions: { x: number; y: number; z: number; scale: number; rot: number }[] = [];
-    for (let tries = 0; tries < 7000 && grassPositions.length < 760; tries++) {
-      const angle = grassRng() * Math.PI * 2;
-      const radius = Math.sqrt(grassRng()) * (ISLAND_LAND_RADIUS - 4);
-      if (radius < 20) continue;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      if (this.gen.spawns.some((sp) => Math.hypot(x - sp.x, z - sp.z) < 3.5)) continue;
-      if (this.gen.combatRoutes.some(route => routeDistance(route, x, z) < route.width / 2 + 0.5)) continue;
-      if (!grassClearance.canPlaceCircle(x, z, 0.5)) continue;
-      const y = sampleHeight(this.gen.params, x, z);
-      if (y < 0.75) continue;
-      grassPositions.push({ x, y, z, scale: 0.72 + grassRng() * 0.48, rot: grassRng() * Math.PI * 2 });
-    }
-    const grass = new THREE.InstancedMesh(
-      grassClumpGeometry(),
-      new THREE.MeshLambertMaterial({
-        color: 0x628b40, emissive: 0x15270e, emissiveIntensity: 0.38, side: THREE.DoubleSide,
-      }),
-      grassPositions.length,
-    );
-    grassPositions.forEach((patch, i) => {
-      tmp.position.set(patch.x, patch.y + 0.02, patch.z);
-      tmp.scale.set(patch.scale, patch.scale, patch.scale);
-      tmp.rotation.set(0, patch.rot, 0);
-      tmp.updateMatrix();
-      grass.setMatrixAt(i, tmp.matrix);
-    });
-    grass.receiveShadow = true;
-    this.grassMesh = grass;
-
-    for (const mesh of [...treeMeshes, rock, rock2, ...bushMeshes]) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-    }
-    this.scene.add(...treeMeshes, rock, rock2, ...bushMeshes, grass);
-  }
-
-  /** Blender-authored atlas meshes batch each silhouette variant into one draw call. */
-  private buildCompactVegetation(grassClearance: PlacementMap): boolean {
-    const trees = this.gen.vegetation.filter((v) => v.kind === 'tree');
-    const rocks = this.gen.vegetation.filter((v) => v.kind === 'rock');
-    const bushes = this.gen.vegetation.filter((v) => v.kind === 'bush');
-    const tmp = new THREE.Object3D();
-    const compactMeshes: THREE.InstancedMesh[] = [];
-    const addBatch = (
-      entries: typeof trees, asset: 'tree_pine' | 'tree_broadleaf' | 'tree_palm'
-        | 'rock_boulder' | 'rock_slab' | 'rock_cluster',
-    ): boolean => {
-      const mesh = gameAssets.createEnvironmentInstances(asset, entries.length);
-      if (!mesh) return false;
-      if (asset.startsWith('tree_')) mesh.userData.treeVariant = asset.slice('tree_'.length);
-      entries.forEach((v, i) => {
-        tmp.position.set(v.x, v.y, v.z);
-        tmp.scale.setScalar(v.scale);
+        // Height/width variance is visual only; trunks stay inside the collider radius.
+        const h1 = ((v.id * 2654435761) >>> 0) / 4294967296;
+        const h2 = ((v.id * 2246822519 + 3266489917) >>> 0) / 4294967296;
+        const tall = kind.startsWith('tree_') ? 0.9 + h1 * 0.22 : kind === 'bush' ? 0.88 + h1 * 0.2 : 0.85 + h1 * 0.3;
+        const wide = 0.94 + h2 * 0.12;
+        const sink = kind === 'bush' ? 0.06 : kind.startsWith('rock') ? 0.12 : 0.1;
+        tmp.position.set(v.x, v.y - sink * v.scale, v.z);
         tmp.rotation.set(0, v.rot, 0);
+        tmp.scale.set(v.scale * wide, v.scale * tall, v.scale * (2 - wide));
         tmp.updateMatrix();
         mesh.setMatrixAt(i, tmp.matrix);
+        mesh.setColorAt(i, environmentTint(kind, v.id, tint));
         this.resourceInstances.set(v.id, { meshes: [mesh], matrices: [tmp.matrix.clone()], index: i });
       });
-      compactMeshes.push(mesh);
-      return true;
-    };
-    const batches = [
-      [trees.filter((v) => v.variant === 'pine'), 'tree_pine'],
-      [trees.filter((v) => v.variant === 'broadleaf'), 'tree_broadleaf'],
-      [trees.filter((v) => v.variant === 'palm'), 'tree_palm'],
-      [rocks.filter((v) => v.variant === 'boulder'), 'rock_boulder'],
-      [rocks.filter((v) => v.variant === 'slab'), 'rock_slab'],
-      [rocks.filter((v) => v.variant === 'cluster'), 'rock_cluster'],
-    ] as const;
-    for (const [entries, asset] of batches) {
-      if (!addBatch(entries, asset)) {
-        compactMeshes.forEach((mesh) => (mesh.material as THREE.Material).dispose());
-        this.resourceInstances.clear();
-        return false;
-      }
-    }
-    const bush = gameAssets.createEnvironmentInstances('bush', bushes.length);
-    if (!bush) {
-      compactMeshes.forEach((mesh) => (mesh.material as THREE.Material).dispose());
-      this.resourceInstances.clear();
-      return false;
-    }
-    bushes.forEach((v, i) => {
-      tmp.position.set(v.x, v.y, v.z);
-      tmp.scale.setScalar(v.scale);
-      tmp.rotation.set(0, v.rot, 0);
-      tmp.updateMatrix();
-      bush.setMatrixAt(i, tmp.matrix);
-      this.resourceInstances.set(v.id, { meshes: [bush], matrices: [tmp.matrix.clone()], index: i });
-    });
-
-    const grassRng = mulberry32(deriveSeed(this.gen.seed, 'cover-grass'));
-    const grassPositions: { x: number; y: number; z: number; scale: number; rot: number }[] = [];
-    for (let tries = 0; tries < 7000 && grassPositions.length < 760; tries++) {
-      const angle = grassRng() * Math.PI * 2;
-      const radius = Math.sqrt(grassRng()) * (ISLAND_LAND_RADIUS - 4);
-      if (radius < 20) continue;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      if (this.gen.spawns.some((sp) => Math.hypot(x - sp.x, z - sp.z) < 3.5)) continue;
-      if (this.gen.combatRoutes.some(route => routeDistance(route, x, z) < route.width / 2 + 0.5)) continue;
-      if (!grassClearance.canPlaceCircle(x, z, 0.5)) continue;
-      const y = sampleHeight(this.gen.params, x, z);
-      if (y < 0.75) continue;
-      grassPositions.push({ x, y, z, scale: 0.72 + grassRng() * 0.48, rot: grassRng() * Math.PI * 2 });
-    }
-    const grass = gameAssets.createEnvironmentInstances('grass', grassPositions.length, 0, true);
-    if (!grass) {
-      for (const mesh of [...compactMeshes, bush]) (mesh.material as THREE.Material).dispose();
-      this.resourceInstances.clear();
-      return false;
-    }
-    grassPositions.forEach((patch, i) => {
-      tmp.position.set(patch.x, patch.y + 0.02, patch.z);
-      tmp.scale.setScalar(patch.scale);
-      tmp.rotation.set(0, patch.rot, 0);
-      tmp.updateMatrix();
-      grass.setMatrixAt(i, tmp.matrix);
-    });
-    for (const mesh of [...compactMeshes, bush, grass]) {
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.castShadow = mesh !== grass;
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      meshes.push(mesh);
     }
+
+    // Dense, deterministic grass clumps provide readable concealment without collision.
+    const scatter = (label: string, target: number, minScale: number, maxScale: number) => {
+      const rng = mulberry32(deriveSeed(this.gen.seed, label));
+      const spots: { x: number; y: number; z: number; scale: number; rot: number }[] = [];
+      for (let tries = 0; tries < target * 9 && spots.length < target; tries++) {
+        const angle = rng() * Math.PI * 2;
+        const radius = Math.sqrt(rng()) * (ISLAND_LAND_RADIUS - 4);
+        if (radius < 20) continue;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        if (this.gen.spawns.some((sp) => Math.hypot(x - sp.x, z - sp.z) < 3.5)) continue;
+        if (this.gen.combatRoutes.some(route => routeDistance(route, x, z) < route.width / 2 + 0.5)) continue;
+        if (!grassClearance.canPlaceCircle(x, z, 0.5)) continue;
+        const y = sampleHeight(this.gen.params, x, z);
+        if (y < 1.1) continue; // keep beaches clean sand
+        spots.push({ x, y, z, scale: minScale + rng() * (maxScale - minScale), rot: rng() * Math.PI * 2 });
+      }
+      return spots;
+    };
+    const instancesAt = (kind: EnvironmentModelKind, spots: ReturnType<typeof scatter>) => {
+      const mesh = createEnvironmentInstances(kind, spots.length);
+      spots.forEach((patch, i) => {
+        tmp.position.set(patch.x, patch.y - 0.02, patch.z);
+        tmp.scale.setScalar(patch.scale);
+        tmp.rotation.set(0, patch.rot, 0);
+        tmp.updateMatrix();
+        mesh.setMatrixAt(i, tmp.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      return mesh;
+    };
+    const grass = instancesAt('grass', scatter('cover-grass', 950, 0.8, 1.35));
+    const meadow = instancesAt('flowers', scatter('meadow-flowers', 240, 0.8, 1.2));
     this.grassMesh = grass;
-    this.scene.add(...compactMeshes, bush, grass);
-    return true;
+    this.flowerMesh = meadow;
+    this.scene.add(...meshes, grass, meadow);
   }
 
   private buildRuins(): void {
@@ -601,6 +497,7 @@ export class World {
     if (authored) {
       authored.name = 'middle-island';
       authored.position.y = MIDDLE_ISLAND_ROOT_Y;
+      restyleMiddleIsland(authored);
       this.scene.add(authored);
     } else {
       // Asset-loading failure remains playable: the exact shared collider
@@ -671,9 +568,17 @@ export class World {
         );
         compactModel.rotation.y = poi.structures[0]?.rotY ?? 0;
         if (poi.id === 'wreck') this.wreckSail = compactModel.getObjectByName('wreck-torn-sail') as THREE.Mesh;
+        else if (compactModel.userData.compactAsset) {
+          // The atlas timber read almost black next to the brighter island
+          // palette: lift it on this landmark's private material copy.
+          compactModel.traverse((object) => {
+            const mesh = object as THREE.Mesh;
+            if (!mesh.isMesh || isSharedAssetResource(mesh.material as THREE.Material)) return;
+            (mesh.material as THREE.MeshStandardMaterial).color.setRGB(1.45, 1.32, 1.18);
+          });
+        }
         for (const detail of barrels) {
-          const barrel = gameAssets.cloneEnvironment('barrel');
-          if (!barrel) break;
+          const barrel = createEnvironmentModel('barrel', Number(detail.id.slice(-1)) % 2);
           barrel.name = detail.id;
           barrel.position.set(
             detail.x,
@@ -754,22 +659,10 @@ export class World {
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.04;
-      const compactMarker = gameAssets.cloneEnvironment('spawn_marker');
-      const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.07, 0.09, 3.2, 7),
-        new THREE.MeshLambertMaterial({ color: 0x4b3826 }),
-      );
-      pole.position.y = 1.6;
-      const flag = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.2, 0.65),
-        new THREE.MeshLambertMaterial({ color: 0xe0a63c, side: THREE.DoubleSide }),
-      );
-      flag.position.set(0.62, 2.55, 0);
       marker.rotation.y = -sp.angle;
       marker.position.set(sp.x, y, sp.z);
       marker.add(ring);
-      if (compactMarker) marker.add(compactMarker);
-      else marker.add(pole, flag);
+      marker.add(createEnvironmentModel('spawn_marker'));
       this.scene.add(marker);
     }
   }
@@ -786,23 +679,17 @@ export class World {
       mesh.instanceMatrix.needsUpdate = true;
     }
     if (veg.kind === 'tree') {
-      const stump = gameAssets.cloneEnvironment('stump') ?? new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3 * veg.scale, 0.38 * veg.scale, 0.35, 7),
-        new THREE.MeshLambertMaterial({ color: 0x735036 }),
-      );
-      if (stump.userData.compactAsset) stump.scale.setScalar(veg.scale);
-      stump.position.set(veg.x, veg.y + (stump.userData.compactAsset ? 0 : 0.17), veg.z);
-      stump.castShadow = true;
+      const stump = createEnvironmentModel('stump');
+      stump.scale.setScalar(veg.scale);
+      stump.position.set(veg.x, veg.y - 0.05, veg.z);
+      stump.rotation.y = veg.rot;
       this.scene.add(stump);
       this.resourceRemnants.set(nodeId, stump);
     } else if (veg.kind === 'rock') {
-      const chips = gameAssets.cloneEnvironment('rock_chips') ?? new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.35 * veg.scale, 0),
-        new THREE.MeshLambertMaterial({ color: 0x77736b, flatShading: true }),
-      );
-      if (chips.userData.compactAsset) chips.scale.setScalar(veg.scale);
-      else chips.scale.y = 0.35;
-      chips.position.set(veg.x, veg.y + (chips.userData.compactAsset ? 0 : 0.12), veg.z);
+      const chips = createEnvironmentModel('rock_chips');
+      chips.scale.setScalar(veg.scale);
+      chips.position.set(veg.x, veg.y - 0.03, veg.z);
+      chips.rotation.y = veg.rot;
       this.scene.add(chips);
       this.resourceRemnants.set(nodeId, chips);
     }
@@ -854,6 +741,7 @@ export class World {
 
   setGraphicsQuality(quality: 'low' | 'medium' | 'high'): void {
     this.grassMesh && (this.grassMesh.visible = quality !== 'low');
+    this.flowerMesh && (this.flowerMesh.visible = quality !== 'low');
     this.sun.castShadow = quality !== 'low';
     const size = quality === 'high' ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x !== size) {
@@ -913,7 +801,6 @@ export class World {
         waterPositions.setZ(i, Math.sin(x * 0.12 + visualTime * 0.7) * 0.055 + Math.cos(z * 0.16 - visualTime * 0.55) * 0.035);
       }
       waterPositions.needsUpdate = true;
-      this.water.geometry.computeVertexNormals();
       if (this.wreckSail) {
         const positions = this.wreckSail.geometry.attributes.position;
         const rest = this.wreckSail.userData.restPositions as Float32Array;
@@ -941,16 +828,19 @@ export class World {
       const style = LIGHTING_STYLE[this.lightingPreset];
       this.fog.color.setHex(style.fog);
       (this.scene.background as THREE.Color).setHex(style.sky);
+      this.setSkyColors(style.skyTop, this.fog.color);
       this.sun.intensity = style.sunIntensity;
       this.sun.color.setHex(style.sun);
       this.hemi.intensity = style.hemiIntensity;
+      this.hemi.color.setHex(style.hemiSky);
+      this.hemi.groundColor.setHex(style.hemiGround);
       const horizontal = Math.cos(style.elevation) * 90;
       this.sun.position.set(
         Math.cos(style.azimuth) * horizontal,
         Math.sin(style.elevation) * 90 + 8,
         Math.sin(style.azimuth) * horizontal,
       );
-      (this.water.material as THREE.MeshLambertMaterial).color.setHex(style.water);
+      (this.water.material as THREE.MeshPhongMaterial).color.setHex(style.water);
       if (this.lightingPreset === 'night') {
         this.torchLights.forEach((light, index) => {
           light.intensity = 5.5 + Math.sin(t * 8.5 + index * 2.17) * 0.75;
@@ -960,6 +850,7 @@ export class World {
       // Legacy timeline fallback for old replay/test data without a preset.
       this.fog.color.lerpColors(DAY_FOGC, NIGHT_FOGC, night);
       (this.scene.background as THREE.Color).lerpColors(DAY_SKY, NIGHT_SKY, night);
+      this.setSkyColors(this.scene.background as THREE.Color, this.fog.color);
       this.sun.intensity = 1.4 * (1 - night) + 0.12;
       this.sun.color.setHex(night > 0.5 ? 0x9db8e8 : 0xfff2d8);
       this.hemi.intensity = 0.9 * (1 - night) + 0.18;
@@ -970,6 +861,12 @@ export class World {
     this.zoneMesh.scale.set(zoneRadius, 1, zoneRadius);
     this.zoneTargetMesh.scale.set(zoneTarget, 1, zoneTarget);
     this.zoneTargetMesh.visible = zoneTarget < zoneRadius - 0.5;
+  }
+
+  private setSkyColors(top: number | THREE.Color, horizon: THREE.Color): void {
+    const uniforms = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    (uniforms.topColor.value as THREE.Color).set(top);
+    (uniforms.horizonColor.value as THREE.Color).copy(horizon);
   }
 
   private buildColliderDebug(): THREE.Group {
@@ -1110,6 +1007,7 @@ export class World {
     this.resourceRemnants.clear();
     this.depletedNodes.clear();
     this.grassMesh = null;
+    this.flowerMesh = null;
     this.localFadedBush = null;
     this.torchLights.length = 0;
   }
