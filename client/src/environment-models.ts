@@ -1,14 +1,13 @@
-// Code-built stylised low-poly environment kit.
+// Island nature and small props, built from the shared block kit.
 //
-// Every model is a single merged, non-indexed geometry with per-facet vertex
-// colours, so a whole forest batch is one instanced draw call and the facets
-// read crisply at any distance. Shapes are chunky and slightly toy-like to sit
-// next to the blocky player characters; the palette is warm and deliberately
-// separated per family (teal firs, yellow-green oaks, fresh palms, warm stone).
-// All randomness is seeded: the same model is produced on every client.
+// Every model is one merged, non-indexed geometry of chamfered blocks. Like
+// the islanders, the shapes are chunky and readable, with a crafted edge: bevels
+// that catch the light, pixel patterns (bark, leaves, stone) up close, and dark
+// ground contact at the base. Each family has several hand-tuned silhouettes,
+// and every instance gets a subtle tint, so the forest never looks copy-pasted.
+// All randomness is seeded: every client builds identical models.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32, type Rng } from '@shared/rng';
+import { BlockBuilder, KIT, kitMaterial, type BlockSpec, type KitPattern, type Vec3 } from './environment-kit';
 
 export type EnvironmentModelKind =
   | 'tree_pine' | 'tree_broadleaf' | 'tree_palm'
@@ -18,560 +17,490 @@ export type EnvironmentModelKind =
 
 /** Number of authored silhouettes per family (instances alternate between them). */
 export const ENVIRONMENT_VARIANTS: Partial<Record<EnvironmentModelKind, number>> = {
-  tree_pine: 2, tree_broadleaf: 2, tree_palm: 2, barrel: 2,
+  tree_pine: 3, tree_broadleaf: 4, tree_palm: 2, bush: 3,
+  rock_boulder: 2, rock_slab: 2, rock_cluster: 2, barrel: 2,
 };
 
-const SUN = new THREE.Vector3(0.55, 0.8, 0.35).normalize();
-const c = (hex: number) => new THREE.Color(hex);
+const lerpColor = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 
-export const ENV_PALETTE = {
-  pineDeep: c(0x1f5442), pineMid: c(0x2c6e50), pineLight: c(0x4b9461), pineTip: c(0x76b56c),
-  oakShadow: c(0x4d7a2c), oakMid: c(0x5f9233), oakLight: c(0x8fbf45), oakSun: c(0xb8d35c),
-  palmLeaf: c(0x3f8b3a), palmTip: c(0xa8c95a), palmSpine: c(0x2f6a2c),
-  barkDark: c(0x6a4630), bark: c(0x84593a), barkLight: c(0xa8774a),
-  palmBark: c(0x9d7d55), palmBarkDark: c(0x7b5d3b), coconut: c(0x5e4126),
-  rockDark: c(0x6f6a62), rock: c(0x8f897d), rockLight: c(0xb9b1a0), rockWarm: c(0xa59782), moss: c(0x7d9b45),
-  bushDark: c(0x3a6d33), bush: c(0x4b8b38), bushLight: c(0x7fb447), berry: c(0xc8423a),
-  grassRoot: c(0x3f6f2a), grassMid: c(0x6c9c3a), grassTip: c(0xb7d066),
-  cutWood: c(0xdcb57a), cutRing: c(0xb98a52),
-  iron: c(0x33393d), ironLight: c(0x58636a), teal: c(0x2f7377), rust: c(0xa44a2e),
-  banner: c(0xe5a43a), bannerDark: c(0xb5702a), cloth: c(0xf1e2bf),
-} as const;
+/** Set while a distant-LOD geometry is being built. */
+let buildingCoarse = false;
+const kit = (seed: number) => new BlockBuilder(seed, { coarse: buildingCoarse });
 
-type FaceColor = (centroid: THREE.Vector3, normal: THREE.Vector3, rng: Rng) => THREE.Color;
+// ---------------------------------------------------------------------------
+// Shared building blocks
+// ---------------------------------------------------------------------------
 
-interface Part {
-  geometry: THREE.BufferGeometry;
-  color: FaceColor;
-}
-
-const tmpA = new THREE.Vector3();
-const tmpB = new THREE.Vector3();
-const tmpC = new THREE.Vector3();
-const tmpN = new THREE.Vector3();
-const tmpCentroid = new THREE.Vector3();
-const tmpColor = new THREE.Color();
-
-/** Hash of a quantised position: duplicated vertices of one primitive move together. */
-function positionHash(x: number, y: number, z: number, seed: number): number {
-  let h = seed ^ 0x9e3779b9;
-  for (const v of [x, y, z]) {
-    h = Math.imul(h ^ Math.round(v * 1000), 0x85ebca6b);
-    h ^= h >>> 13;
+/**
+ * A canopy "cloud": one large core cube with smaller cubes pushed out around
+ * it and a few loose leaf tips. Lower cubes are darker, upper ones sunlit.
+ */
+function canopy(b: BlockBuilder, center: Vec3, radius: number, low: number, high: number,
+  options: { cubes?: number; flatten?: number; tips?: number; pattern?: KitPattern; accent?: number; accentShare?: number } = {}): void {
+  const [cx, cy, cz] = center;
+  const flatten = options.flatten ?? 0.78;
+  const pattern = options.pattern ?? 'leaves';
+  const color = (y: number) => {
+    const t = THREE.MathUtils.clamp((y - (cy - radius)) / (radius * 2), 0, 1);
+    const c = lerpColor(low, high, t);
+    if (options.accent !== undefined && b.rng() < (options.accentShare ?? 0.2)) c.lerp(new THREE.Color(options.accent), 0.65);
+    return c;
+  };
+  const core = radius * 1.45;
+  b.block({ size: [core, core * flatten, core], at: [cx, cy, cz], rot: [0, b.range(0, Math.PI / 2), 0],
+    color: color(cy), pattern, bevel: core * 0.12, vary: 0.04 });
+  const cubes = options.cubes ?? 6;
+  for (let i = 0; i < cubes; i++) {
+    const a = (i / cubes) * Math.PI * 2 + b.range(-0.3, 0.3);
+    const up = i % 3 === 0 ? 0.45 : i % 3 === 1 ? -0.2 : 0.1;
+    const s = radius * b.range(0.72, 1.0);
+    const r = radius * b.range(0.62, 0.8);
+    const y = cy + up * radius * flatten;
+    b.block({ size: [s, s * flatten * b.range(0.85, 1.05), s], at: [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r],
+      rot: [b.range(-0.12, 0.12), b.range(0, Math.PI / 2), b.range(-0.12, 0.12)],
+      color: color(y), pattern, bevel: s * 0.14, vary: 0.05 });
   }
-  h = Math.imul(h, 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-/** Crack-free organic jitter (applied before the primitive is split into facets). */
-function jitter(geometry: THREE.BufferGeometry, amount: number, seed: number, vertical = 1): THREE.BufferGeometry {
-  const pos = geometry.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    pos.setXYZ(i,
-      x + (positionHash(x, y, z, seed) - 0.5) * 2 * amount,
-      y + (positionHash(x, y, z, seed + 1) - 0.5) * 2 * amount * vertical,
-      z + (positionHash(x, y, z, seed + 2) - 0.5) * 2 * amount);
+  // A crown cube on top and loose leaf tips hanging from the rim.
+  const top = radius * 0.85;
+  b.block({ size: [top, top * flatten, top], at: [cx + b.range(-0.2, 0.2) * radius, cy + radius * flatten * 0.78, cz + b.range(-0.2, 0.2) * radius],
+    rot: [0, b.range(0, Math.PI / 2), 0], color: color(cy + radius), pattern, bevel: top * 0.14 });
+  const tips = options.tips ?? 5;
+  for (let i = 0; i < tips; i++) {
+    const a = b.range(0, Math.PI * 2);
+    const s = radius * b.range(0.22, 0.34);
+    const r = radius * b.range(0.95, 1.12);
+    const y = cy - radius * flatten * b.range(0.15, 0.45);
+    b.block({ size: [s, s, s], at: [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], rot: [0, a, 0],
+      color: color(y - radius * 0.3), pattern, bevel: 0, detail: true });
   }
-  return geometry;
 }
 
-function place(
-  geometry: THREE.BufferGeometry,
-  x = 0, y = 0, z = 0,
-  rx = 0, ry = 0, rz = 0,
-  sx = 1, sy = sx, sz = sx,
-): THREE.BufferGeometry {
-  const m = new THREE.Matrix4().compose(
-    new THREE.Vector3(x, y, z),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')),
-    new THREE.Vector3(sx, sy, sz),
-  );
-  return geometry.applyMatrix4(m);
-}
-
-/** Prism/frustum standing on y0. */
-function prism(rBottom: number, rTop: number, height: number, sides: number, y0 = 0, rotation = 0): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(rTop, rBottom, height, sides, 1);
-  g.rotateY(rotation);
-  g.translate(0, y0 + height / 2, 0);
-  return g;
-}
-
-/** Oriented prism between two points (branches, poles). */
-function strut(a: THREE.Vector3, b: THREE.Vector3, rA: number, rB: number, sides: number): THREE.BufferGeometry {
-  const length = a.distanceTo(b);
-  const g = new THREE.CylinderGeometry(rB, rA, length, sides, 1);
-  g.translate(0, length / 2, 0);
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-  g.applyQuaternion(q);
-  g.translate(a.x, a.y, a.z);
-  return g;
-}
-
-function blob(radius: number, detail: number, seed: number, rough = 0.16): THREE.BufferGeometry {
-  return jitter(new THREE.IcosahedronGeometry(radius, detail), radius * rough, seed);
-}
-
-/** Lathe through (radius, y) points; used for drooping fir tiers. */
-function lathe(profile: Array<[number, number]>, sides: number, rotation: number): THREE.BufferGeometry {
-  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides, rotation);
-}
-
-/** Colour each facet once so faces read as crisp, hand-painted planes. */
-function paintFaces(geometry: THREE.BufferGeometry, color: FaceColor, rng: Rng): THREE.BufferGeometry {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry;
-  g.deleteAttribute('uv');
-  g.deleteAttribute('normal');
-  g.computeVertexNormals();
-  const pos = g.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i += 3) {
-    tmpA.fromBufferAttribute(pos, i);
-    tmpB.fromBufferAttribute(pos, i + 1);
-    tmpC.fromBufferAttribute(pos, i + 2);
-    tmpCentroid.copy(tmpA).add(tmpB).add(tmpC).multiplyScalar(1 / 3);
-    tmpN.subVectors(tmpC, tmpB).cross(tmpA.sub(tmpB)).normalize();
-    const col = color(tmpCentroid, tmpN, rng);
-    for (let k = 0; k < 3; k++) {
-      colors[(i + k) * 3] = col.r;
-      colors[(i + k) * 3 + 1] = col.g;
-      colors[(i + k) * 3 + 2] = col.b;
-    }
+/** Square trunk built from stacked, slightly offset tapered segments. */
+function trunk(b: BlockBuilder, base: Vec3, height: number, width: number, top: number,
+  color: number, segments = 3, lean: readonly [number, number] = [0, 0], pattern: KitPattern = 'bark'): Vec3 {
+  let [x, y, z] = base;
+  let w = width;
+  const seg = height / segments;
+  for (let i = 0; i < segments; i++) {
+    const t = (i + 1) / segments;
+    const nextW = width + (top - width) * t;
+    const dx = lean[0] * (t * t - (i / segments) ** 2), dz = lean[1] * (t * t - (i / segments) ** 2);
+    b.block({ size: [w, seg + 0.04, w], at: [x, y + seg / 2, z], taper: nextW / w, shear: [dx, dz],
+      rot: [0, (i % 2) * 0.12, 0], color, pattern, bevel: Math.min(0.05, w * 0.12), vary: 0.06, open: i === 0 });
+    x += dx; z += dz; y += seg; w = nextW;
   }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return g;
+  return [x, y, z];
 }
 
-function build(parts: Part[], seed: number): THREE.BufferGeometry {
-  const rng = mulberry32(seed);
-  const painted = parts.map(part => paintFaces(part.geometry, part.color, rng));
-  const merged = mergeGeometries(painted);
-  if (!merged) throw new Error('Environment model parts could not be merged');
-  painted.forEach(g => g.dispose());
-  merged.computeBoundingBox();
-  merged.computeBoundingSphere();
-  merged.userData.assetShared = true;
-  return merged;
+/** Root flare: four short wedge blocks around the trunk base. */
+function roots(b: BlockBuilder, width: number, color: number, count = 4, yaw = 0.4): void {
+  for (let i = 0; i < count; i++) {
+    const a = yaw + (i / count) * Math.PI * 2;
+    const r = width * 0.5;
+    b.block({ size: [width * 0.42, 0.34, width * 0.75], at: [Math.cos(a) * r, 0.06, Math.sin(a) * r],
+      rot: [0.5, -a + Math.PI / 2, 0], taper: [0.7, 0.4], color, pattern: 'bark', bevel: 0.03, vary: 0.08, detail: true });
+  }
 }
 
-// ---------- colour helpers ----------
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-
-/** Height gradient + sun-facing lift + small per-facet variance. */
-function foliage(low: THREE.Color, high: THREE.Color, sun: THREE.Color, y0: number, y1: number, variance = 0.05): FaceColor {
-  return (p, n, rng) => {
-    const t = clamp01((p.y - y0) / (y1 - y0));
-    tmpColor.copy(low).lerp(high, t);
-    const lit = clamp01(n.dot(SUN));
-    tmpColor.lerp(sun, lit * lit * 0.55 * (0.35 + t * 0.65));
-    if (n.y < -0.35) tmpColor.multiplyScalar(0.88);
-    return tmpColor.multiplyScalar(1 - variance + rng() * variance * 2);
-  };
+/**
+ * Euler (kit order YXZ) for a block whose x axis points along `yaw`, pitched
+ * up by `pitch`, then rolled about its own long axis by `roll`.
+ */
+const orientQ = new THREE.Quaternion(), orientE = new THREE.Euler();
+const AXIS_X = new THREE.Vector3(1, 0, 0), AXIS_Y = new THREE.Vector3(0, 1, 0), AXIS_Z = new THREE.Vector3(0, 0, 1);
+function orient(yaw: number, pitch: number, roll: number): Vec3 {
+  orientQ.setFromAxisAngle(AXIS_Y, -yaw)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_Z, pitch))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, roll));
+  orientE.setFromQuaternion(orientQ, 'YXZ');
+  return [orientE.x, orientE.y, orientE.z];
 }
 
-function solid(color: THREE.Color, variance = 0.04, topLift = 0.12): FaceColor {
-  return (_p, n, rng) => {
-    tmpColor.copy(color);
-    if (n.y > 0.55) tmpColor.multiplyScalar(1 + topLift);
-    return tmpColor.multiplyScalar(1 - variance + rng() * variance * 2);
-  };
+/** Oriented block between two points (branches, poles, frond spines). */
+function strut(b: BlockBuilder, from: Vec3, to: Vec3, w0: number, w1: number, spec: Omit<BlockSpec, 'size' | 'at' | 'rot'>): void {
+  const a = new THREE.Vector3(...from), c = new THREE.Vector3(...to);
+  const dir = c.clone().sub(a);
+  const length = dir.length();
+  const mid = a.clone().add(c).multiplyScalar(0.5);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+  b.block({ ...spec, size: [w0, length, w0], at: [mid.x, mid.y, mid.z], rot: [e.x, e.y, e.z], taper: w1 / w0 });
 }
 
-function rockColor(moss: number, y0: number): FaceColor {
-  const P = ENV_PALETTE;
-  return (p, n, rng) => {
-    const up = n.y;
-    if (up > 0.55) {
-      tmpColor.copy(P.rockLight);
-      if (rng() < moss) tmpColor.lerp(P.moss, 0.75);
-    } else if (up > 0.05) {
-      tmpColor.copy(P.rock).lerp(P.rockWarm, rng() * 0.6);
-    } else {
-      tmpColor.copy(P.rockDark).lerp(P.rock, rng() * 0.4);
-    }
-    // Contact darkening at the base.
-    tmpColor.multiplyScalar(0.82 + clamp01((p.y - y0) / 0.6) * 0.18);
-    return tmpColor.multiplyScalar(0.95 + rng() * 0.1);
-  };
-}
+// ---------------------------------------------------------------------------
+// Trees
+// ---------------------------------------------------------------------------
 
-function barkColor(dark: THREE.Color, light: THREE.Color): FaceColor {
-  return (p, n, rng) => {
-    tmpColor.copy(dark).lerp(light, clamp01(n.dot(SUN) * 0.8 + 0.2) * 0.7 + rng() * 0.2);
-    if (p.y < 0.35) tmpColor.multiplyScalar(0.85);
-    return tmpColor;
-  };
-}
-
-// ---------- trees ----------
 function pineTree(variant: number): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const rng = mulberry32(0x5113 + variant * 97);
-  const parts: Part[] = [];
-  const trunk = prism(0.34, 0.16, 3.4, 6, 0, rng());
-  // Root flare keeps the base planted on slopes.
-  const flare = prism(0.46, 0.3, 0.45, 6, -0.12, 0.3);
-  parts.push({ geometry: trunk, color: barkColor(P.barkDark, P.barkLight) });
-  parts.push({ geometry: flare, color: barkColor(P.barkDark, P.bark) });
-  const tiers = variant === 0
-    ? [[2.25, 1.35, 2.3], [1.85, 2.55, 2.2], [1.4, 3.7, 2.0], [0.95, 4.75, 1.85], [0.5, 5.75, 1.45]]
-    : [[2.05, 1.6, 2.4], [1.6, 2.95, 2.2], [1.15, 4.15, 2.1], [0.68, 5.3, 1.9]];
-  const top = tiers[tiers.length - 1][1] + tiers[tiers.length - 1][2];
-  tiers.forEach(([radius, base, height], index) => {
-    const droop = 0.28 + radius * 0.08;
-    // Skirt: under-cut, drooping rim, convex shoulder, sharp tip.
-    const tier = lathe([
-      [0.001, base + 0.18],
-      [radius * 0.55, base + 0.05],
-      [radius, base - droop],
-      [radius * 0.66, base + height * 0.38],
-      [radius * 0.3, base + height * 0.72],
-      [0.001, base + height],
-    ], 8, index * 0.39 + rng() * 0.3);
-    jitter(tier, radius * 0.07, 41 + index + variant * 13, 0.6);
-    parts.push({ geometry: tier, color: foliage(P.pineDeep, P.pineLight, P.pineTip, 1.1, top, 0.06) });
+  const b = kit(0x5113 + variant * 97);
+  // Tiers: [half-width, base height, thickness]
+  const tiers: Array<[number, number, number]> = variant === 0
+    ? [[2.05, 1.5, 0.62], [1.72, 2.5, 0.58], [1.38, 3.45, 0.55], [1.02, 4.35, 0.52], [0.66, 5.2, 0.5]]
+    : variant === 1
+      ? [[2.3, 1.3, 0.7], [1.86, 2.4, 0.64], [1.36, 3.45, 0.6], [0.86, 4.4, 0.55]]
+      : [[1.6, 1.9, 0.55], [1.25, 3.0, 0.5], [0.92, 4.0, 0.48], [0.58, 4.9, 0.44]];
+  const top = tiers[tiers.length - 1][1] + 1.3;
+  roots(b, 0.5, KIT.barkDark, 4, 0.2);
+  trunk(b, [0, -0.15, 0], top - 0.6, 0.46, 0.18, KIT.bark, 4);
+  tiers.forEach(([half, y, thick], index) => {
+    const t = index / (tiers.length - 1);
+    const shade = lerpColor(KIT.pineDeep, KIT.pineLight, t * 0.85);
+    const yaw = index * 0.785 + b.range(-0.12, 0.12);
+    // Main skirt: a broad slab that narrows to a shoulder.
+    b.block({ size: [half * 2, thick, half * 2], at: [0, y + thick / 2, 0], rot: [0, yaw, 0], taper: 0.58,
+      color: shade, pattern: 'leaves', bevel: 0.08, vary: 0.04 });
+    // Inner lift so tiers overlap like real fir layers.
+    b.block({ size: [half * 1.15, thick * 0.9, half * 1.15], at: [0, y + thick * 1.1, 0], rot: [0, yaw + 0.785, 0], taper: 0.6,
+      color: shade.clone().multiplyScalar(1.04), pattern: 'leaves', bevel: 0.06 });
+    // Drooping branch ends at the four corners of the skirt, angled down and out.
+    for (let k = 0; k < 4; k++) {
+      const a = yaw + Math.PI / 4 + k * Math.PI / 2;
+      const r = half * 1.08;
+      const tip = half * 0.5;
+      b.block({ size: [tip, thick * 0.55, tip * 0.8], at: [Math.cos(a) * r, y + thick * 0.08, Math.sin(a) * r],
+        rot: [0, -a, -0.45], taper: [0.7, 0.8], color: lerpColor(KIT.pineDeep, KIT.snowless, 0.2 + t * 0.4),
+        pattern: 'leaves', bevel: 0, vary: 0.06 });
+    }
   });
-  return build(parts, 0x91e + variant);
+  // Leader: two stacked narrowing blocks.
+  const lastY = tiers[tiers.length - 1][1] + tiers[tiers.length - 1][2];
+  b.block({ size: [0.5, 0.7, 0.5], at: [0, lastY + 0.45, 0], rot: [0, 0.4, 0], taper: 0.45, color: KIT.pineLight, pattern: 'leaves', bevel: 0.04 });
+  b.block({ size: [0.2, 0.42, 0.2], at: [0, lastY + 0.98, 0], rot: [0, 0.2, 0], taper: 0.4, color: KIT.snowless, bevel: 0 });
+  return b.build({ occlusion: 0.32, occlusionHeight: 1.2, topLift: 0.12 });
 }
 
 function broadleafTree(variant: number): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const rng = mulberry32(0xb40a + variant * 31);
-  const parts: Part[] = [];
-  const bark = barkColor(P.barkDark, P.barkLight);
-  parts.push({ geometry: prism(0.36, 0.25, 2.7, 6, 0, 0.2), color: bark });
-  parts.push({ geometry: prism(0.52, 0.34, 0.4, 6, -0.1, 0.7), color: bark });
-  const fork = new THREE.Vector3(0, 2.6, 0);
-  const branchEnds = variant === 0
-    ? [new THREE.Vector3(1.05, 3.85, 0.25), new THREE.Vector3(-0.85, 3.95, -0.45), new THREE.Vector3(0.1, 4.3, 0.9)]
-    : [new THREE.Vector3(0.95, 4.1, -0.5), new THREE.Vector3(-0.9, 3.7, 0.55)];
-  for (const end of branchEnds) parts.push({ geometry: strut(fork, end, 0.22, 0.1, 5), color: bark });
-  const lobes: Array<[number, number, number, number, number]> = variant === 0
-    ? [[0, 4.75, 0, 1.75, 1], [1.35, 4.15, 0.35, 1.3, 0], [-1.25, 4.25, -0.45, 1.35, 0],
-      [0.25, 4.05, 1.3, 1.2, 0], [-0.3, 3.95, -1.25, 1.15, 0], [0.5, 5.55, -0.3, 1.05, 0]]
-    : [[0.1, 4.55, 0, 1.65, 1], [1.3, 4.25, -0.6, 1.3, 0], [-1.2, 4.0, 0.6, 1.3, 0],
-      [-0.2, 5.4, 0.35, 1.15, 0], [0.4, 3.85, 1.0, 1.0, 0]];
-  const top = 6.3;
-  lobes.forEach(([x, y, z, r, detail], index) => {
-    const lobe = blob(r, detail, 0x77 + index * 7 + variant * 101, detail ? 0.1 : 0.18);
-    place(lobe, x, y, z, rng() * 0.5, rng() * Math.PI, 0, 1, 0.82, 1);
-    parts.push({ geometry: lobe, color: foliage(P.oakShadow, P.oakLight, P.oakSun, 2.9, top, 0.05) });
-  });
-  return build(parts, 0xb1 + variant);
+  const b = kit(0xb40a + variant * 31);
+  if (variant === 3) {
+    // Birch: slim pale trunk with dark marks and an airy, light crown.
+    roots(b, 0.36, KIT.stoneLight, 3, 0.9);
+    const top = trunk(b, [0, -0.15, 0], 4.6, 0.34, 0.2, KIT.birch, 4, [0.25, -0.1], 'speckle');
+    for (const [y, side] of [[0.9, 1], [1.7, -1], [2.5, 1], [3.3, -1], [4.0, 1]] as const) {
+      b.block({ size: [0.16, 0.06, 0.06], at: [side * 0.13 + y * 0.04, y, 0.17 - y * 0.02], color: 0x2d2a26, bevel: 0, detail: true });
+    }
+    strut(b, [top[0] - 0.1, 3.2, top[2]], [-0.9, 4.3, 0.35], 0.14, 0.08, { color: KIT.birch, bevel: 0 });
+    canopy(b, [top[0] + 0.1, 5.3, top[2]], 1.25, KIT.leaf, KIT.leafSun, { cubes: 5, flatten: 0.95 });
+    canopy(b, [-0.95, 4.5, 0.4], 0.8, KIT.leaf, KIT.leafSun, { cubes: 4, tips: 3 });
+    return b.build({ occlusion: 0.28, occlusionHeight: 1, topLift: 0.1 });
+  }
+  roots(b, 0.5, KIT.barkDark, 4, variant * 0.7);
+  const height = variant === 1 ? 3.2 : 2.5;
+  const lean: [number, number] = variant === 2 ? [-0.35, 0.2] : [0.18, -0.12];
+  const top = trunk(b, [0, -0.15, 0], height, 0.5, 0.36, KIT.bark, 3, lean);
+  const leafLow = variant === 2 ? KIT.autumnDeep : variant === 1 ? KIT.leafDeep : KIT.leafDeep;
+  const leafHigh = variant === 2 ? KIT.flowerYellow : variant === 1 ? KIT.leaf : KIT.leafSun;
+  if (variant === 1) {
+    // Tall round tree: one large crown with a second crown layer above.
+    canopy(b, [top[0], top[1] + 1.4, top[2]], 1.75, leafLow, leafHigh, { cubes: 7, flatten: 0.9, tips: 6 });
+    canopy(b, [top[0] + 0.2, top[1] + 2.75, top[2] - 0.15], 1.05, leafLow, leafHigh, { cubes: 4, tips: 2 });
+  } else {
+    // Spreading oak: forked limbs carrying three crowns.
+    const limbs: Array<[number, number, number, number]> = variant === 0
+      ? [[1.35, 4.0, 0.3, 1.3], [-1.2, 3.85, -0.45, 1.25], [0.1, 4.6, 0.95, 1.15]]
+      : [[1.15, 3.85, -0.6, 1.25], [-1.25, 3.7, 0.55, 1.2], [0.25, 4.55, 0.1, 1.2]];
+    for (const [x, y, z, r] of limbs) {
+      strut(b, top, [x * 0.75 + top[0] * 0.25, y - r * 0.45, z * 0.75 + top[2] * 0.25], 0.3, 0.17,
+        { color: KIT.bark, pattern: 'bark', bevel: 0.03, vary: 0.06 });
+      canopy(b, [x, y, z], r, leafLow, leafHigh,
+        { cubes: 5, tips: 4, accent: variant === 2 ? KIT.bannerRed : undefined, accentShare: 0.18 });
+    }
+    canopy(b, [top[0], top[1] + 2.1, top[2]], 1.35, leafLow, leafHigh,
+      { cubes: 5, tips: 3, accent: variant === 2 ? KIT.autumn : undefined, accentShare: 0.3 });
+  }
+  return b.build({ occlusion: 0.3, occlusionHeight: 1, topLift: 0.1 });
 }
 
 function palmTree(variant: number): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const parts: Part[] = [];
-  const segments = 8;
-  const height = variant === 0 ? 5.6 : 5.0;
-  const lean = variant === 0 ? 1.05 : -0.8;
-  const point = (t: number) => new THREE.Vector3(lean * t * t, height * t, lean * 0.25 * t * t);
+  const b = kit(0xa1 + variant * 17);
+  const height = variant === 0 ? 5.5 : 4.9;
+  const lean = variant === 0 ? 1.15 : -0.9;
+  const segments = 9;
+  const point = (t: number): Vec3 => [lean * t * t, height * t - 0.15, lean * 0.3 * t * t];
+  // Ringed trunk: alternating segments, each slightly wider at its base.
   for (let i = 0; i < segments; i++) {
-    const a = point(i / segments), b = point((i + 1) / segments);
-    const r = 0.3 - (i / segments) * 0.11;
-    // Each ring flares at its base: the classic stacked palm-trunk read.
-    const ring = strut(a, b, r * 1.12, r * 0.86, 6);
-    const tone = i % 2 === 0 ? P.palmBark : P.palmBarkDark;
-    parts.push({ geometry: ring, color: barkColor(tone.clone().multiplyScalar(0.85), tone) });
+    const a = point(i / segments), c = point((i + 1) / segments);
+    const w = 0.42 - (i / segments) * 0.14;
+    strut(b, a, c, w, w * 0.82, { color: i % 2 ? KIT.palmBarkDark : KIT.palmBark, pattern: 'bark', bevel: 0.035, vary: 0.05 });
   }
   const crown = point(1);
-  parts.push({ geometry: place(blob(0.32, 0, 9), crown.x, crown.y + 0.05, crown.z), color: solid(P.palmBarkDark) });
+  b.block({ size: [0.5, 0.38, 0.5], at: [crown[0], crown[1] + 0.05, crown[2]], rot: [0, 0.6, 0], color: KIT.palmBarkDark, pattern: 'thatch' });
+  // Coconuts.
   for (let i = 0; i < 3; i++) {
-    const a = i * 2.1 + 0.4;
-    parts.push({
-      geometry: place(blob(0.2, 0, 20 + i, 0.08), crown.x + Math.cos(a) * 0.3, crown.y - 0.2, crown.z + Math.sin(a) * 0.3),
-      color: solid(P.coconut, 0.06, 0.25),
-    });
+    const a = i * 2.1 + 0.5;
+    b.block({ size: [0.24, 0.26, 0.24], at: [crown[0] + Math.cos(a) * 0.3, crown[1] - 0.22, crown[2] + Math.sin(a) * 0.3],
+      rot: [0, a, 0], color: 0x5c3f24, bevel: 0.05 });
   }
-  const fronds = 8;
+  // Fronds: an arching chain of broad, chunky leaf paddles. Each segment is a
+  // flat spine plate with two leaflet plates hanging off its edges like a roof
+  // (an inverted V), so the frond reads as one solid leaf from every angle.
+  // An upper ring arches out; a lower, shorter ring fills the crown.
+  const fronds = 10;
   for (let f = 0; f < fronds; f++) {
-    const yaw = (f / fronds) * Math.PI * 2 + variant * 0.2;
-    const length = 2.7 + (f % 3) * 0.25;
-    const lift = f % 2 === 0 ? 0.55 : 0.2;
-    const pos: number[] = [];
-    const steps = 4;
-    const spine: THREE.Vector3[] = [];
-    for (let s = 0; s <= steps; s++) {
+    const lower = f >= 6;
+    const yaw = lower ? ((f - 6) / 4) * Math.PI * 2 + 0.4 + variant * 0.3 : (f / 6) * Math.PI * 2 + variant * 0.3 + b.range(-0.15, 0.15);
+    const length = lower ? 1.8 + (f % 2) * 0.25 : 2.6 + (f % 3) * 0.3;
+    const lift = lower ? 0.15 : f % 2 === 0 ? 0.85 : 0.5;
+    const steps = lower ? 3 : 4;
+    const baseY = crown[1] + (lower ? 0 : 0.15);
+    let prev: Vec3 = [crown[0], baseY, crown[2]];
+    const dry = f === 2 || f === 8;
+    for (let s = 1; s <= steps; s++) {
       const t = s / steps;
-      spine.push(new THREE.Vector3(t * length, lift * Math.sin(t * Math.PI * 0.7) - 1.7 * t * t, 0));
-    }
-    for (let s = 0; s < steps; s++) {
-      const t0 = s / steps, t1 = (s + 1) / steps;
-      const w0 = 0.55 * Math.sin(Math.min(1, t0 * 1.25) * Math.PI) + 0.06, w1 = 0.55 * Math.sin(Math.min(1, t1 * 1.25) * Math.PI) * (s === steps - 1 ? 0 : 1) + 0.04;
-      const a = spine[s], b = spine[s + 1];
-      // V-folded leaf: raised spine, edges dropping to each side.
+      const d = t * length;
+      const h = lift * Math.sin(t * Math.PI * 0.8) - (lower ? 1.05 : 1.3) * t * t;
+      const next: Vec3 = [crown[0] + Math.cos(yaw) * d, baseY + h, crown[2] + Math.sin(yaw) * d];
+      const width = 0.95 * Math.sin(Math.min(1, 0.2 + t * 0.85) * Math.PI) + 0.24;
+      const green = lerpColor(KIT.palm, KIT.palmLight, 0.2 + t * 0.65);
+      if (dry && s >= steps - 1) green.lerp(new THREE.Color(KIT.palmDry), 0.65);
+      const mid: Vec3 = [(prev[0] + next[0]) / 2, (prev[1] + next[1]) / 2, (prev[2] + next[2]) / 2];
+      const len = Math.hypot(next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]);
+      const pitch = Math.atan2(next[1] - prev[1], Math.hypot(next[0] - prev[0], next[2] - prev[2]));
+      // Spine plate.
+      b.block({ size: [len * 1.08, 0.12, width * 0.42], at: mid, rot: orient(yaw, pitch, 0),
+        color: green, pattern: 'leaves', bevel: 0, vary: 0.04, patternScale: 0.5 });
+      // Leaflets: hang from both edges, rolled down around the spine.
+      const sideX = -Math.sin(yaw), sideZ = Math.cos(yaw);
       for (const side of [-1, 1]) {
-        const ea = new THREE.Vector3(a.x, a.y - w0 * 0.35, side * w0);
-        const eb = new THREE.Vector3(b.x, b.y - w1 * 0.35, side * w1);
-        const quad = side > 0 ? [a, ea, eb, a, eb, b] : [a, eb, ea, a, b, eb];
-        for (const v of quad) pos.push(v.x, v.y, v.z);
-        // Back face so a single-sided material still shows the underside.
-        const back = side > 0 ? [a, eb, ea, a, b, eb] : [a, ea, eb, a, eb, b];
-        for (const v of back) pos.push(v.x, v.y - 0.02, v.z);
+        const leaf = width * 0.42;
+        const off = width * 0.21 + leaf * 0.42;
+        b.block({ size: [len * 1.02, 0.09, leaf], at: [mid[0] + sideX * side * off, mid[1] - leaf * 0.3, mid[2] + sideZ * side * off],
+          rot: orient(yaw, pitch, side * 0.62), color: green.clone().multiplyScalar(0.86),
+          pattern: 'leaves', bevel: 0, vary: 0.05, patternScale: 0.5, detail: s === steps });
       }
+      prev = next;
     }
-    const frond = new THREE.BufferGeometry();
-    frond.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    place(frond, crown.x, crown.y, crown.z, 0, yaw, 0);
-    parts.push({
-      geometry: frond,
-      color: (p, n, rng) => {
-        const d = Math.hypot(p.x - crown.x, p.z - crown.z) / length;
-        tmpColor.copy(P.palmSpine).lerp(P.palmLeaf, clamp01(d * 2)).lerp(P.palmTip, clamp01(d - 0.45) * 1.4);
-        if (n.y < 0) tmpColor.multiplyScalar(0.72);
-        else tmpColor.lerp(P.palmTip, clamp01(n.dot(SUN)) * 0.25);
-        return tmpColor.multiplyScalar(0.95 + rng() * 0.1);
-      },
-    });
   }
-  return build(parts, 0xa1 + variant);
+  return b.build({ occlusion: 0.25, occlusionHeight: 0.8, topLift: 0.06 });
 }
 
-// ---------- rocks ----------
-function boulder(): THREE.BufferGeometry {
-  const main = blob(1, 0, 0x501, 0.2);
-  place(main, 0, 0.55, 0, 0.2, 0.4, 0.1, 1.25, 0.82, 1.0);
-  const side = blob(0.55, 0, 0x502, 0.22);
-  place(side, 0.95, 0.24, 0.45, 0.4, 1.1, 0.3, 1, 0.75, 1);
-  const pebble = blob(0.28, 0, 0x503, 0.2);
-  place(pebble, -1.05, 0.1, -0.35, 0, 0.7, 0, 1, 0.7, 1);
-  return build([
-    { geometry: main, color: rockColor(0.45, -0.1) },
-    { geometry: side, color: rockColor(0.2, -0.1) },
-    { geometry: pebble, color: rockColor(0, -0.1) },
-  ], 0x5a);
+// ---------------------------------------------------------------------------
+// Rocks
+// ---------------------------------------------------------------------------
+
+const MOSS = { color: KIT.moss, pattern: 'grass' as const, threshold: 0.5 };
+
+function boulder(variant: number): THREE.BufferGeometry {
+  const b = kit(0x501 + variant * 11);
+  const stone = variant ? KIT.stone : KIT.stoneDark;
+  // A heavy, faceted base: tapered and sheared so no face is axis-aligned.
+  b.block({ size: [2.2, 1.3, 1.8], at: [0, 0.52, 0], rot: [0.06, 0.35, -0.05], taper: [0.74, 0.8], shear: [0.12, -0.08],
+    color: stone, pattern: 'stone', bevel: 0.18, open: true, top: variant === 0 ? MOSS : undefined });
+  b.block({ size: [1.35, 0.85, 1.2], at: [0.2, 1.3, -0.12], rot: [-0.1, 0.95, 0.12], taper: 0.72, shear: [-0.1, 0.05],
+    color: KIT.stoneLight, pattern: 'stone', bevel: 0.14, top: variant === 0 ? MOSS : undefined });
+  b.block({ size: [1.0, 0.75, 0.95], at: [1.2, 0.27, 0.6], rot: [0.18, 0.4, 0.22], taper: 0.85, color: stone, pattern: 'stone', bevel: 0.12 });
+  b.block({ size: [0.55, 0.4, 0.5], at: [-1.25, 0.12, -0.45], rot: [0.1, 0.7, 0.12], color: KIT.stoneLight, pattern: 'stone', bevel: 0.08 });
+  if (variant === 1) {
+    b.block({ size: [0.45, 0.32, 0.4], at: [-0.8, 1.12, 0.4], rot: [0.3, 0.2, 0.4], color: KIT.stoneLight, pattern: 'stone', bevel: 0.07 });
+    b.block({ size: [0.32, 0.22, 0.3], at: [0.4, 0.07, -1.05], rot: [0.1, 1.1, 0], color: stone, pattern: 'stone', bevel: 0.05 });
+  }
+  return b.build({ occlusion: 0.32, occlusionHeight: 0.6 });
 }
 
-function slab(): THREE.BufferGeometry {
-  // Stratified sandstone shelf: stacked, offset, slightly tilted plates.
-  const layers: Array<[number, number, number, number, number, number]> = [
-    [1.15, 0.42, -0.05, 0, 0, 0.1],
-    [0.98, 0.36, 0.37, 0.1, -0.08, 0.5],
-    [0.72, 0.32, 0.7, -0.12, 0.1, 1.05],
-  ];
-  const parts: Part[] = layers.map(([r, h, y, x, z, rot], index) => {
-    const g = prism(r, r * 0.9, h, 7, y, rot);
-    jitter(g, 0.07, 0x600 + index, 0.5);
-    place(g, x, 0, z, (index - 1) * 0.04, 0, (index % 2 ? 1 : -1) * 0.05, 1, 1, 0.78);
-    return {
-      geometry: g,
-      color: (p, n, rng) => {
-        const base = index % 2 === 0 ? ENV_PALETTE.rockWarm : ENV_PALETTE.rock;
-        if (n.y > 0.6) tmpColor.copy(ENV_PALETTE.rockLight).lerp(ENV_PALETTE.moss, index === 2 && rng() < 0.4 ? 0.6 : 0);
-        else tmpColor.copy(base).multiplyScalar(0.88 + clamp01(n.dot(SUN)) * 0.12);
-        if (n.y < -0.3) tmpColor.multiplyScalar(0.7);
-        return tmpColor.multiplyScalar(0.95 + rng() * 0.1);
-      },
-    };
+function slab(variant: number): THREE.BufferGeometry {
+  // Stratified sandstone shelf: chunky stacked strata, offset like eroded steps.
+  const b = kit(0x600 + variant * 7);
+  // [width, height, centre y, x, z, yaw]; each stratum splits into two
+  // weathered halves of different height, so layers read as rock, not boards.
+  const layers: Array<[number, number, number, number, number, number]> = variant === 0
+    ? [[2.3, 0.8, 0.3, 0, 0, 0.1], [1.75, 0.72, 1.02, 0.2, -0.1, 0.35], [1.0, 0.6, 1.62, -0.1, 0.1, 0.7]]
+    : [[2.5, 0.72, 0.28, 0, 0, 0.3], [1.8, 0.66, 0.94, -0.28, 0.08, 0.18], [0.95, 0.55, 1.5, 0.3, -0.12, 0.6]];
+  layers.forEach(([w, h, y, x, z, yaw], i) => {
+    const last = i === layers.length - 1;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const half of [-1, 1]) {
+      const hw = w * (half < 0 ? 0.56 : 0.46);
+      const off = half * w * (half < 0 ? 0.22 : 0.27);
+      const hh = h * (half < 0 ? 1 : 0.86);
+      b.block({ size: [hw, hh, w * 0.82], at: [x + c * off, y - (h - hh) / 2, z - s * off],
+        rot: [i * 0.03, yaw, (i % 2 ? 1 : -1) * 0.05 + half * 0.03], taper: 0.88, shear: [half * 0.06, 0.04],
+        color: i % 2 ? KIT.sandstone : KIT.sandstoneDark, pattern: 'stone', bevel: 0.12, vary: 0.06, open: i === 0,
+        top: last && variant === 0 ? MOSS : { color: KIT.sandstoneLight, pattern: 'stone' } });
+    }
   });
-  return build(parts, 0x6a);
+  // Fallen chunk at the foot of the shelf.
+  b.block({ size: [0.6, 0.4, 0.5], at: [1.35, 0.15, 0.55], rot: [0.15, 0.9, 0.2], color: KIT.sandstone, pattern: 'stone', bevel: 0.08 });
+  return b.build({ occlusion: 0.28, occlusionHeight: 0.5 });
 }
 
-function cluster(): THREE.BufferGeometry {
-  const spire = blob(0.7, 0, 0x701, 0.22);
-  place(spire, -0.15, 0.62, 0, 0.12, 0.3, 0.14, 1, 1.35, 0.85);
-  const mid = blob(0.6, 0, 0x702, 0.2);
-  place(mid, 0.75, 0.32, 0.35, 0, 1.2, 0.2, 1.1, 0.8, 1);
-  const low = blob(0.5, 0, 0x703, 0.2);
-  place(low, -0.55, 0.2, 0.7, 0.3, 2, 0, 1.2, 0.6, 1);
-  const chip = blob(0.3, 0, 0x704, 0.2);
-  place(chip, 0.4, 0.12, -0.75, 0, 0.5, 0, 1, 0.7, 1);
-  return build([
-    { geometry: spire, color: rockColor(0.3, -0.1) },
-    { geometry: mid, color: rockColor(0.35, -0.1) },
-    { geometry: low, color: rockColor(0.1, -0.1) },
-    { geometry: chip, color: rockColor(0, -0.1) },
-  ], 0x7a);
+function cluster(variant: number): THREE.BufferGeometry {
+  const b = kit(0x701 + variant * 5);
+  const spireH = variant ? 1.9 : 2.5;
+  b.block({ size: [1.0, spireH, 0.9], at: [-0.15, spireH / 2 - 0.1, 0], rot: [0.08, 0.3, 0.1], taper: 0.42, shear: [0.15, -0.05],
+    color: KIT.stone, pattern: 'stone', bevel: 0.12, open: true });
+  b.block({ size: [1.05, 0.9, 1.0], at: [0.78, 0.32, 0.38], rot: [0, 1.2, 0.15], taper: 0.7, color: KIT.stoneDark, pattern: 'stone', bevel: 0.12,
+    top: variant === 0 ? MOSS : undefined });
+  b.block({ size: [0.95, 0.65, 0.9], at: [-0.62, 0.22, 0.78], rot: [0.25, 2, 0], taper: 0.85, color: KIT.stoneLight, pattern: 'stone', bevel: 0.1,
+    top: MOSS });
+  b.block({ size: [0.55, 0.4, 0.5], at: [0.45, 0.12, -0.78], rot: [0.1, 0.5, 0], color: KIT.stone, pattern: 'stone', bevel: 0.07 });
+  if (variant === 1) b.block({ size: [0.34, 0.6, 0.34], at: [0.4, 1.0, 0.25], rot: [0.2, 0.4, -0.25], taper: 0.4, color: KIT.stoneLight, pattern: 'stone', bevel: 0.05 });
+  return b.build({ occlusion: 0.3, occlusionHeight: 0.6 });
 }
 
 function rockChips(): THREE.BufferGeometry {
-  const parts: Part[] = [];
-  const spots: Array<[number, number, number]> = [[0, 0, 0.3], [0.42, 0.18, 0.2], [-0.35, 0.25, 0.22], [0.1, -0.4, 0.17], [-0.2, -0.2, 0.12]];
-  spots.forEach(([x, z, r], i) => {
-    parts.push({ geometry: place(blob(r, 0, 0x800 + i, 0.25), x, r * 0.45, z, i, i * 1.3, 0, 1, 0.7, 1), color: rockColor(0, -0.05) });
-  });
-  return build(parts, 0x8a);
+  const b = kit(0x800);
+  const spots: Array<[number, number, number]> = [[0, 0, 0.36], [0.45, 0.2, 0.24], [-0.38, 0.25, 0.26], [0.1, -0.42, 0.2], [-0.22, -0.22, 0.14]];
+  spots.forEach(([x, z, s], i) => b.block({ size: [s, s * 0.6, s * 0.9], at: [x, s * 0.25, z], rot: [i * 0.2, i * 1.3, 0.1],
+    color: i % 2 ? KIT.stoneLight : KIT.stone, pattern: 'stone', bevel: s * 0.15 }));
+  return b.build({ occlusion: 0.2, occlusionHeight: 0.2 });
 }
 
-// ---------- undergrowth ----------
-function bush(): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const parts: Part[] = [];
-  const lobes: Array<[number, number, number, number, number]> = [
-    [0, 0.95, 0, 0.82, 0], [0.62, 0.62, 0.2, 0.6, 0], [-0.6, 0.6, -0.15, 0.62, 0],
-    [0.12, 0.58, 0.62, 0.55, 0], [-0.1, 0.6, -0.62, 0.55, 0], [0.3, 1.38, -0.15, 0.42, 0],
-  ];
-  lobes.forEach(([x, y, z, r, detail], i) => {
-    parts.push({
-      geometry: place(blob(r, detail, 0x900 + i, detail ? 0.1 : 0.17), x, y, z, i * 0.4, i * 1.1, 0, 1, 0.88, 1),
-      color: foliage(P.bushDark, P.bushLight, P.oakSun, 0.15, 1.75, 0.06),
-    });
-  });
-  // Clusters of berries make bushes (the hiding spots) recognisable at range.
-  const rng = mulberry32(0x9b);
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.39996 + rng() * 0.3;
-    const y = 0.55 + rng() * 0.85;
-    const r = Math.sqrt(Math.max(0, 0.82 * 0.82 - (y - 0.95) ** 2)) * 0.95 + 0.25;
-    parts.push({
-      geometry: place(new THREE.OctahedronGeometry(0.05, 0), Math.cos(a) * r, y, Math.sin(a) * r),
-      color: solid(P.berry, 0.08, 0.2),
-    });
+// ---------------------------------------------------------------------------
+// Undergrowth
+// ---------------------------------------------------------------------------
+
+function bush(variant: number): THREE.BufferGeometry {
+  const b = kit(0x900 + variant * 13);
+  if (variant === 1) {
+    // Fern / tropical shrub: broad leaf plates rising from a leafy core, then
+    // bending over, so the plant reads as a lush, full rosette.
+    const fronds = 9;
+    for (let i = 0; i < fronds; i++) {
+      const yaw = (i / fronds) * Math.PI * 2 + b.range(-0.15, 0.15);
+      const len = b.range(0.8, 1.05);
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const green = lerpColor(KIT.bush, KIT.leafLight, b.range(0.2, 0.75));
+      const rise = i % 2 ? 0.75 : 0.55;
+      b.block({ size: [len, 0.08, 0.5], at: [c * len * 0.42, 0.42 + rise * 0.35, s * len * 0.42], rot: [0, -yaw, rise],
+        taper: [1, 0.8], color: green, pattern: 'leaves', bevel: 0, patternScale: 0.5 });
+      b.block({ size: [len * 0.75, 0.07, 0.42], at: [c * len * 0.98, 0.5 + rise * 0.3, s * len * 0.98], rot: [0, -yaw, -0.45],
+        taper: [0.5, 0.6], color: green.clone().multiplyScalar(1.1), pattern: 'leaves', bevel: 0, patternScale: 0.5 });
+    }
+    b.block({ size: [0.75, 0.6, 0.75], at: [0, 0.3, 0], rot: [0, 0.6, 0], taper: 0.7, color: KIT.bush, pattern: 'leaves', bevel: 0.08 });
+    return b.build({ occlusion: 0.35, occlusionHeight: 0.7 });
   }
-  return build(parts, 0x9a);
+  canopy(b, [0, 0.82, 0], 0.88, KIT.bush, KIT.bushLight, { cubes: 6, flatten: 0.78, tips: 6 });
+  // Accents make bushes (the hiding spots) recognisable at range.
+  const accent = variant === 0 ? KIT.berry : KIT.flowerWhite;
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.39996 + b.range(-0.2, 0.2);
+    const y = b.range(0.55, 1.35);
+    const r = 1.02 - Math.abs(y - 0.85) * 0.45;
+    b.block({ size: [0.12, 0.12, 0.12], at: [Math.cos(a) * r, y, Math.sin(a) * r], rot: [0, a, 0],
+      color: i % 4 === 0 && variant === 2 ? KIT.flowerYellow : accent, bevel: 0, vary: 0.06 });
+  }
+  return b.build({ occlusion: 0.38, occlusionHeight: 0.8 });
 }
 
-/** Grass blades use a vertical colour gradient (root → sunlit tip) and stay smooth-shaded for wind. */
+/** Grass clump: tapered, leaning blades with a root-to-tip gradient (kept light for wind). */
 function grass(): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const rng = mulberry32(0xa11);
-  const blades = 9;
+  const b = kit(0xa11);
+  const blades = 7;
   for (let i = 0; i < blades; i++) {
     const angle = i * 2.39996;
-    const radius = 0.05 + Math.sqrt(i / blades) * 0.32;
-    const cx = Math.cos(angle) * radius, cz = Math.sin(angle) * radius;
-    const facing = angle + Math.PI / 2 + (rng() - 0.5) * 0.8;
-    const width = 0.07 + rng() * 0.04;
-    const height = 0.55 + rng() * 0.5;
-    const lean = 0.12 + rng() * 0.2;
-    const fx = Math.cos(facing) * width, fz = Math.sin(facing) * width;
-    const ox = Math.cos(angle) * lean, oz = Math.sin(angle) * lean;
-    const root: [number, number, number][] = [[cx - fx, 0, cz - fz], [cx + fx, 0, cz + fz]];
-    const mid: [number, number, number][] = [
-      [cx - fx * 0.7 + ox * 0.35, height * 0.5, cz - fz * 0.7 + oz * 0.35],
-      [cx + fx * 0.7 + ox * 0.35, height * 0.5, cz + fz * 0.7 + oz * 0.35],
-    ];
-    const tip: [number, number, number] = [cx + ox, height, cz + oz];
-    // Both windings: blades are lit from either side without a double-sided
-    // material flipping the (upward-biased) normals into darkness.
-    const front = [root[0], root[1], mid[1], root[0], mid[1], mid[0], mid[0], mid[1], tip];
-    const tris = [...front, ...[root[1], root[0], mid[1], mid[1], root[0], mid[0], mid[1], mid[0], tip]];
-    const tint = 0.92 + rng() * 0.16;
-    for (const v of tris) {
-      positions.push(...v);
-      const t = v[1] / 1.05;
-      tmpColor.copy(P.grassRoot).lerp(P.grassMid, clamp01(t * 1.8)).lerp(P.grassTip, clamp01(t * 1.6 - 0.6));
-      tmpColor.multiplyScalar(tint);
-      colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
-    }
+    const radius = 0.05 + Math.sqrt(i / blades) * 0.28;
+    const h = b.range(0.42, 0.78);
+    const lean = b.range(0.08, 0.24);
+    b.block({
+      size: [b.range(0.13, 0.18), h, 0.035], at: [Math.cos(angle) * radius, h / 2, Math.sin(angle) * radius],
+      rot: [0, -angle + Math.PI / 2 + b.range(-0.4, 0.4), 0], taper: [0.25, 1], shear: [0, lean],
+      color: lerpColor(KIT.grass, KIT.grassTip, b.range(0.3, 0.8)), bevel: 0, open: true, vary: 0.06,
+    });
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
-  // Upward-biased normals: blades read lit from every side instead of black.
-  const normals = g.attributes.normal;
-  for (let i = 0; i < normals.count; i++) {
-    tmpN.fromBufferAttribute(normals, i);
-    tmpN.y = Math.abs(tmpN.y) + 0.9;
-    tmpN.normalize();
-    normals.setXYZ(i, tmpN.x, tmpN.y, tmpN.z);
-  }
-  g.computeBoundingSphere();
-  g.userData.assetShared = true;
-  return g;
+  return b.build({ occlusion: 0.45, occlusionHeight: 0.6, topLift: 0.3 });
 }
 
-/** A tiny mixed meadow patch: stems + chunky petals in the island's accent colours. */
+/** A tiny meadow patch: stems, leaves and pixel blossoms in the island's accent colours. */
 function flowers(): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const parts: Part[] = [];
-  const heads = [c(0xf4ecd2), c(0xf2c53d), c(0xf4ecd2), c(0xe77a8f), c(0xf2c53d), c(0x9d8ce0)];
-  const rng = mulberry32(0xf10);
+  const b = kit(0xf10);
+  const heads = [KIT.flowerWhite, KIT.flowerYellow, KIT.flowerPink, KIT.flowerWhite, KIT.flowerBlue, KIT.flowerYellow];
   heads.forEach((head, i) => {
-    const a = i * 2.39996, r = 0.1 + (i % 3) * 0.16;
+    const a = i * 2.39996, r = 0.1 + (i % 3) * 0.17;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = 0.28 + rng() * 0.22;
-    parts.push({ geometry: strut(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + 0.03, h, z), 0.018, 0.012, 3), color: solid(P.grassMid, 0.05, 0) });
-    // Flattened octahedron: an 8-facet chunky blossom.
-    const petal = new THREE.OctahedronGeometry(0.085, 0);
-    parts.push({ geometry: place(petal, x + 0.03, h + 0.01, z, 0.2, rng() * 3, 0.15, 1, 0.4, 1), color: solid(head, 0.04, 0.05) });
+    const h = b.range(0.28, 0.5);
+    b.block({ size: [0.035, h, 0.035], at: [x, h / 2, z], color: KIT.grass, bevel: 0, open: true });
+    b.block({ size: [0.14, 0.03, 0.06], at: [x + 0.06, h * 0.4, z], rot: [0, a, 0.4], color: KIT.leaf, bevel: 0 });
+    // Plus-shaped blossom with a contrasting centre.
+    b.block({ size: [0.17, 0.05, 0.07], at: [x, h, z], rot: [0, a, 0], color: head, bevel: 0 });
+    b.block({ size: [0.07, 0.05, 0.17], at: [x, h, z], rot: [0, a, 0], color: head, bevel: 0 });
+    b.block({ size: [0.07, 0.07, 0.07], at: [x, h + 0.02, z], rot: [0, a, 0], color: head === KIT.flowerYellow ? KIT.barkLight : KIT.flowerYellow, bevel: 0 });
   });
-  return build(parts, 0xf1);
+  return b.build({ occlusion: 0.3, occlusionHeight: 0.3 });
 }
 
 function stump(): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const parts: Part[] = [];
-  const body = prism(0.42, 0.34, 0.4, 7, 0, 0.2);
-  jitter(body, 0.03, 0xa01, 0.3);
-  parts.push({
-    geometry: body,
-    color: (p, n, rng) => (n.y > 0.7
-      ? tmpColor.copy(P.cutWood).lerp(P.cutRing, rng() * 0.5)
-      : tmpColor.copy(P.bark).lerp(P.barkLight, rng() * 0.4)),
-  });
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + 0.4;
-    parts.push({
-      geometry: strut(new THREE.Vector3(Math.cos(a) * 0.25, 0.18, Math.sin(a) * 0.25),
-        new THREE.Vector3(Math.cos(a) * 0.62, -0.04, Math.sin(a) * 0.62), 0.11, 0.04, 4),
-      color: barkColor(P.barkDark, P.bark),
-    });
-  }
-  return build(parts, 0xa1);
+  const b = kit(0xa01);
+  roots(b, 0.55, KIT.barkDark, 4, 0.3);
+  b.block({ size: [0.62, 0.42, 0.62], at: [0, 0.17, 0], rot: [0, 0.3, 0], taper: 0.92, color: KIT.bark, pattern: 'bark', bevel: 0.05, open: true });
+  b.block({ size: [0.54, 0.05, 0.54], at: [0, 0.4, 0], rot: [0, 0.3, 0], color: KIT.cutWood, pattern: 'rings', bevel: 0.02, patternScale: 0.54 });
+  b.block({ size: [0.2, 0.18, 0.12], at: [0.12, 0.5, -0.12], rot: [0.2, 0.3, 0.3], color: KIT.cutWood, pattern: 'bark', bevel: 0 });
+  return b.build({ occlusion: 0.3, occlusionHeight: 0.3 });
 }
 
-// ---------- props ----------
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
 function barrel(variant: number): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const paint = variant === 0 ? P.teal : P.rust;
-  const parts: Part[] = [];
-  parts.push({ geometry: lathe([[0.001, 0], [0.33, 0], [0.38, 0.22], [0.39, 0.48], [0.38, 0.74], [0.33, 0.96], [0.001, 0.96]], 10, 0), color: (p, n, rng) => {
-    if (n.y > 0.7) return tmpColor.copy(P.ironLight).multiplyScalar(0.9 + rng() * 0.15);
-    tmpColor.copy(paint).multiplyScalar(0.85 + clamp01(n.dot(SUN)) * 0.25);
-    if (rng() < 0.12) tmpColor.lerp(P.rust, 0.6);
-    return tmpColor;
-  } });
-  for (const y of [0.2, 0.74]) parts.push({ geometry: prism(0.405, 0.405, 0.06, 10, y), color: solid(P.iron, 0.05, 0.2) });
-  return build(parts, 0xb1 + variant);
+  const b = kit(0xb1 + variant);
+  if (variant === 0) {
+    // Teal oil drum: a heavily chamfered (octagonal) block with steel rings.
+    b.block({ size: [0.74, 0.96, 0.74], at: [0, 0.48, 0], color: KIT.teal, pattern: 'metal', bevel: [0.2, 0.03, 0.2], open: true, patternScale: 0.5 });
+    for (const y of [0.22, 0.74]) b.block({ size: [0.78, 0.06, 0.78], at: [0, y, 0], color: KIT.iron, bevel: [0.21, 0.01, 0.21] });
+    b.block({ size: [0.14, 0.04, 0.14], at: [0.16, 0.97, 0.1], color: KIT.ironLight, bevel: 0.02 });
+    b.block({ size: [0.3, 0.2, 0.02], at: [0, 0.5, 0.372], color: KIT.flowerYellow, bevel: 0 });
+  } else {
+    // Wooden cask: octagonal staves bulging at the middle, three iron hoops.
+    for (const [y, h, taper] of [[0.25, 0.5, 1.1], [0.72, 0.46, 0.9]] as const) {
+      b.block({ size: [0.7, h, 0.7], at: [0, y, 0], taper, color: KIT.timber, pattern: 'bark', bevel: [0.19, 0.01, 0.19], open: y < 0.5, patternScale: 0.5 });
+    }
+    for (const y of [0.12, 0.49, 0.86]) {
+      const r = y === 0.49 ? 0.8 : 0.74;
+      b.block({ size: [r, 0.05, r], at: [0, y, 0], color: KIT.iron, bevel: [r * 0.27, 0.01, r * 0.27] });
+    }
+    b.block({ size: [0.58, 0.03, 0.58], at: [0, 0.955, 0], color: KIT.cutWood, pattern: 'rings', bevel: [0.16, 0.005, 0.16], patternScale: 0.58 });
+  }
+  return b.build({ occlusion: 0.25, occlusionHeight: 0.3 });
 }
 
 function torch(): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const parts: Part[] = [];
-  parts.push({ geometry: prism(0.1, 0.065, 2.3, 6, 0, 0.3), color: barkColor(P.barkDark, P.barkLight) });
-  for (const y of [0.9, 1.9]) parts.push({ geometry: prism(0.095, 0.095, 0.07, 6, y), color: solid(P.iron, 0.04, 0.2) });
-  // Iron fire basket the night flames sit in.
-  parts.push({ geometry: lathe([[0.06, 2.22], [0.2, 2.3], [0.24, 2.58], [0.2, 2.6], [0.17, 2.33], [0.04, 2.28]], 8, 0), color: solid(P.iron, 0.06, 0.3) });
-  parts.push({ geometry: place(blob(0.16, 0, 0xc01, 0.2), 0, 2.42, 0, 0, 0, 0, 1, 0.6, 1), color: solid(c(0x4a3020), 0.1, 0) });
-  // Cairn footing.
-  for (let i = 0; i < 4; i++) {
-    const a = i * 1.7;
-    parts.push({ geometry: place(blob(0.2, 0, 0xc10 + i, 0.25), Math.cos(a) * 0.22, 0.08, Math.sin(a) * 0.22, 0, a, 0, 1, 0.65, 1), color: rockColor(0.2, -0.1) });
+  const b = kit(0xc1);
+  // Stone cairn footing.
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26 + 0.2;
+    b.block({ size: [0.32, 0.24, 0.28], at: [Math.cos(a) * 0.24, 0.1, Math.sin(a) * 0.24], rot: [0.1, a, 0.1],
+      color: i % 2 ? KIT.stone : KIT.stoneLight, pattern: 'stone', bevel: 0.05 });
   }
-  return build(parts, 0xc1);
+  b.block({ size: [0.16, 2.3, 0.16], at: [0, 1.15, 0], rot: [0, 0.3, 0], taper: 0.75, color: KIT.timberDark, pattern: 'bark', bevel: 0.025 });
+  for (const y of [0.9, 1.85]) b.block({ size: [0.19, 0.07, 0.19], at: [0, y, 0], rot: [0, 0.3, 0], color: KIT.iron, bevel: 0.02 });
+  // Open iron fire basket: corner bars and two rims, embers and flame visible.
+  b.block({ size: [0.36, 0.05, 0.36], at: [0, 2.26, 0], color: KIT.iron, bevel: 0.02 });
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    b.block({ size: [0.04, 0.38, 0.04], at: [x * 0.19, 2.45, z * 0.19], rot: [z * 0.18, 0, -x * 0.18], color: KIT.iron, bevel: 0 });
+  }
+  for (const y of [2.42, 2.62]) {
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2;
+      const r = y > 2.5 ? 0.25 : 0.21;
+      b.block({ size: [0.03, 0.03, r * 2], at: [Math.cos(a) * r, y, Math.sin(a) * r], rot: [0, -a, 0], color: KIT.iron, bevel: 0 });
+    }
+  }
+  b.block({ size: [0.3, 0.14, 0.3], at: [0, 2.34, 0], rot: [0, 0.5, 0], color: KIT.timberDark, pattern: 'bark', bevel: 0.02 });
+  b.block({ size: [0.24, 0.16, 0.24], at: [0, 2.45, 0], rot: [0, 0.2, 0], color: KIT.ember, glow: true, bevel: 0.03 });
+  b.block({ size: [0.14, 0.2, 0.14], at: [0.02, 2.6, -0.01], rot: [0, 0.8, 0], taper: 0.4, color: KIT.lamp, glow: true, bevel: 0 });
+  return b.build({ occlusion: 0.25, occlusionHeight: 0.4 });
 }
 
 function spawnMarker(): THREE.BufferGeometry {
-  const P = ENV_PALETTE;
-  const parts: Part[] = [];
-  parts.push({ geometry: prism(0.09, 0.065, 3.2, 6, 0), color: barkColor(P.barkDark, P.barkLight) });
-  parts.push({ geometry: place(blob(0.13, 0, 0xd01, 0.1), 0, 3.25, 0), color: solid(P.banner, 0.03, 0.1) });
-  parts.push({ geometry: strut(new THREE.Vector3(0, 2.95, 0), new THREE.Vector3(1.3, 2.95, 0), 0.035, 0.035, 4), color: barkColor(P.barkDark, P.bark) });
-  // Swallow-tail banner with a pale chevron, two-sided via thickness.
-  const banner = new THREE.Shape();
-  banner.moveTo(0, 0); banner.lineTo(1.2, 0); banner.lineTo(1.2, -0.95); banner.lineTo(0.6, -0.68); banner.lineTo(0, -0.95); banner.closePath();
-  const cloth = new THREE.ExtrudeGeometry(banner, { depth: 0.035, bevelEnabled: false });
-  place(cloth, 0.08, 2.92, -0.0175);
-  parts.push({ geometry: cloth, color: (p, n, rng) => tmpColor.copy(p.y > 2.5 ? P.banner : P.bannerDark).multiplyScalar(0.95 + rng() * 0.08) });
-  const chevron = new THREE.Shape();
-  chevron.moveTo(0.25, -0.22); chevron.lineTo(0.95, -0.22); chevron.lineTo(0.6, -0.48); chevron.closePath();
-  const mark = new THREE.ExtrudeGeometry(chevron, { depth: 0.05, bevelEnabled: false });
-  place(mark, 0.08, 2.92, -0.025);
-  parts.push({ geometry: mark, color: solid(P.cloth, 0.02, 0) });
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.26 + 0.3;
-    parts.push({ geometry: place(blob(0.24, 0, 0xd10 + i, 0.25), Math.cos(a) * 0.3, 0.1, Math.sin(a) * 0.3, 0, a, 0, 1, 0.6, 1), color: rockColor(0.25, -0.1) });
+  const b = kit(0xd1);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + 0.3;
+    b.block({ size: [0.36, 0.26, 0.3], at: [Math.cos(a) * 0.32, 0.1, Math.sin(a) * 0.32], rot: [0.1, a, 0.05],
+      color: i % 2 ? KIT.stone : KIT.sandstone, pattern: 'stone', bevel: 0.05 });
   }
-  return build(parts, 0xd1);
+  b.block({ size: [0.16, 3.3, 0.16], at: [0, 1.65, 0], taper: 0.8, color: KIT.timberDark, pattern: 'bark', bevel: 0.025 });
+  b.block({ size: [0.24, 0.24, 0.24], at: [0, 3.36, 0], rot: [0, 0.78, 0], color: KIT.brass, pattern: 'metal', bevel: 0.05 });
+  b.block({ size: [1.4, 0.08, 0.08], at: [0.7, 2.98, 0], color: KIT.timber, bevel: 0.015 });
+  // Pennant: a blocky swallow-tail banner with a pale stripe.
+  b.block({ size: [1.18, 0.62, 0.04], at: [0.7, 2.63, 0], color: KIT.banner, pattern: 'cloth', bevel: 0, patternScale: 0.5 });
+  b.block({ size: [0.5, 0.36, 0.04], at: [0.36, 2.16, 0], color: KIT.banner, pattern: 'cloth', bevel: 0, patternScale: 0.5 });
+  b.block({ size: [0.5, 0.36, 0.04], at: [1.04, 2.16, 0], color: KIT.banner, pattern: 'cloth', bevel: 0, patternScale: 0.5 });
+  b.block({ size: [1.2, 0.1, 0.05], at: [0.7, 2.5, 0], color: KIT.canvas, bevel: 0 });
+  return b.build({ occlusion: 0.25, occlusionHeight: 0.4 });
 }
 
-// ---------- shared resources ----------
+// ---------------------------------------------------------------------------
+// Shared resources
+// ---------------------------------------------------------------------------
 const geometryCache = new Map<string, THREE.BufferGeometry>();
 const BUILDERS: Record<EnvironmentModelKind, (variant: number) => THREE.BufferGeometry> = {
   tree_pine: pineTree, tree_broadleaf: broadleafTree, tree_palm: palmTree,
@@ -580,35 +509,36 @@ const BUILDERS: Record<EnvironmentModelKind, (variant: number) => THREE.BufferGe
   barrel, torch, spawn_marker: spawnMarker,
 };
 
-export function environmentGeometry(kind: EnvironmentModelKind, variant = 0): THREE.BufferGeometry {
-  const key = `${kind}:${variant}`;
+/** Kinds that get a coarse distant LOD (the only heavy, numerous models). */
+export const LOD_KINDS: ReadonlySet<EnvironmentModelKind> = new Set(['tree_pine', 'tree_broadleaf', 'tree_palm']);
+
+/** lod 0 = full detail, lod 1 = coarse silhouette (no chamfers or ornaments). */
+export function environmentGeometry(kind: EnvironmentModelKind, variant = 0, lod = 0): THREE.BufferGeometry {
+  const coarse = lod > 0 && LOD_KINDS.has(kind);
+  const key = `${kind}:${variant}:${coarse ? 1 : 0}`;
   let geometry = geometryCache.get(key);
   if (!geometry) {
-    geometry = BUILDERS[kind](variant);
-    geometry.name = `env-${kind}-${variant}`;
+    buildingCoarse = coarse;
+    try {
+      geometry = BUILDERS[kind](variant);
+    } finally {
+      buildingCoarse = false;
+    }
+    geometry.name = `env-${kind}-${variant}${coarse ? '-lod1' : ''}`;
+    geometry.userData.assetShared = true;
     geometryCache.set(key, geometry);
   }
   return geometry;
 }
 
-let facetMaterial: THREE.MeshLambertMaterial | null = null;
-let bladeMaterial: THREE.MeshLambertMaterial | null = null;
-
-/** One flat-shaded vertex-colour material for the whole kit (shared across matches). */
-export function environmentMaterial(kind: EnvironmentModelKind = 'tree_pine'): THREE.MeshLambertMaterial {
-  if (kind === 'grass') {
-    bladeMaterial ??= new THREE.MeshLambertMaterial({ name: 'env-grass', vertexColors: true });
-    bladeMaterial.userData.assetShared = true;
-    return bladeMaterial;
-  }
-  facetMaterial ??= new THREE.MeshLambertMaterial({ name: 'env-facets', vertexColors: true, flatShading: true });
-  facetMaterial.userData.assetShared = true;
-  return facetMaterial;
+/** One shared kit material for the whole environment (kept for API compatibility). */
+export function environmentMaterial(_kind: EnvironmentModelKind = 'tree_pine'): THREE.MeshLambertMaterial {
+  return kitMaterial();
 }
 
-export function createEnvironmentInstances(kind: EnvironmentModelKind, count: number, variant = 0): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(environmentGeometry(kind, variant), environmentMaterial(kind), count);
-  mesh.name = `env-${kind}-${variant}`;
+export function createEnvironmentInstances(kind: EnvironmentModelKind, count: number, variant = 0, lod = 0): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(environmentGeometry(kind, variant, lod), environmentMaterial(kind), count);
+  mesh.name = `env-${kind}-${variant}${lod ? '-lod1' : ''}`;
   mesh.userData.environmentKind = kind;
   mesh.castShadow = kind !== 'grass' && kind !== 'flowers';
   mesh.receiveShadow = true;
@@ -618,22 +548,27 @@ export function createEnvironmentInstances(kind: EnvironmentModelKind, count: nu
 export function createEnvironmentModel(kind: EnvironmentModelKind, variant = 0): THREE.Mesh {
   const mesh = new THREE.Mesh(environmentGeometry(kind, variant), environmentMaterial(kind));
   mesh.name = `env-${kind}`;
-  mesh.castShadow = true;
+  mesh.castShadow = kind !== 'grass' && kind !== 'flowers';
   mesh.receiveShadow = true;
   mesh.userData.environmentModel = kind;
   return mesh;
 }
 
+/** Hash of an id: stable per-instance variation. */
+function idHash(id: number, salt: number): number {
+  let h = Math.imul(id ^ salt, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
 /** Subtle deterministic per-instance tint so a forest never looks copy-pasted. */
 export function environmentTint(kind: EnvironmentModelKind, id: number, out: THREE.Color): THREE.Color {
-  const r = positionHash(id, kind.length, 0, 0x7117);
-  const s = positionHash(id, kind.length, 1, 0x7118);
-  if (kind.startsWith('rock')) return out.setRGB(0.94 + r * 0.1, 0.94 + r * 0.09, 0.93 + s * 0.08);
-  if (kind === 'tree_broadleaf') {
-    // A few warm, sun-bleached canopies give the forest rhythm.
-    if (r > 0.86) return out.setRGB(1.18, 1.02, 0.62);
-    return out.setRGB(0.9 + s * 0.14, 0.94 + r * 0.1, 0.88 + s * 0.08);
-  }
-  if (kind === 'tree_pine') return out.setRGB(0.9 + r * 0.12, 0.95 + s * 0.08, 0.95 + r * 0.1);
+  const r = idHash(id, kind.length * 31 + 7);
+  const s = idHash(id, kind.length * 17 + 3);
+  if (kind.startsWith('rock')) return out.setRGB(0.93 + r * 0.12, 0.93 + r * 0.1, 0.92 + s * 0.09);
+  if (kind === 'tree_broadleaf') return out.setRGB(0.9 + s * 0.16, 0.93 + r * 0.12, 0.88 + s * 0.08);
+  if (kind === 'tree_pine') return out.setRGB(0.9 + r * 0.12, 0.94 + s * 0.1, 0.94 + r * 0.1);
+  if (kind === 'tree_palm') return out.setRGB(0.95 + r * 0.1, 0.96 + s * 0.08, 0.92 + r * 0.06);
   return out.setRGB(0.92 + r * 0.12, 0.95 + s * 0.08, 0.92 + r * 0.08);
 }

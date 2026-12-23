@@ -45,7 +45,9 @@ test('observer sees armed directional animation through real server snapshots', 
       await expect.poll(async () => {
         sample = await page.evaluate((id: string) => (window as any).__ISLAND_DUELL_DIAGNOSTICS__.snapshot().entities.characters.find((c: any) => c.id === id), state.actor);
         return sample?.grounded && sample?.gait?.active && sample.gait.speed > 1;
-      }).toBe(true);
+        // Sample as soon as the gait starts: the actor walks sideways from 5 m
+        // away, so the default back-off (up to 1 s) can let it leave the frame.
+      }, { intervals: [50] }).toBe(true);
       expect(sample.gait.source).toBe('blocky-procedural');
       expect(sample.gait.cycleLength).toBeGreaterThan(1);
       expect(sample.gait.active).toBe(true);

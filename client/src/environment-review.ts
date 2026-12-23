@@ -24,6 +24,7 @@ const gen = generateWorld(seed, 3);
 const world = new World(gen);
 world.setGraphicsQuality('high');
 world.setLightingPreset((params.get('preset') ?? 'day') as LightingPreset);
+if (params.get('colliders')) world.setColliderDebugVisible(true);
 const ground = (x: number, z: number) => sampleHeight(gen.params, x, z);
 
 type View = { eye: [number, number, number]; target: [number, number, number]; fov?: number };
@@ -55,6 +56,47 @@ function views(): Record<string, View> {
     wreck: { eye: off(wreck.x, wreck.z, -0.6, 20, 5), target: [wreck.x, ground(wreck.x, wreck.z) + 2, wreck.z] },
     centre: { eye: [6, 24, 30], target: [0, 3, 0] },
     beach: { eye: off(palm.x, palm.z, Math.atan2(palm.z, palm.x), 14, 1.8), target: [palm.x * 0.7, 2, palm.z * 0.7] },
+    // Central plaza and combat cover close-ups.
+    plazaTop: { eye: [0.01, 46, 0], target: [0, 5, 0], fov: 50 },
+    plazaGround: { eye: [2.2, 7.2, 15.8], target: [0, 6.6, 0] },
+    plazaBrazier: { eye: [3.5, 7.6, 7.5], target: [0, 6.8, 0] },
+    plazaTraining: { eye: [13.5, 8.2, -1.5], target: [5.5, 6.2, -9] },
+    plazaSupply: { eye: [-1, 7.8, 15.5], target: [-7, 6.2, 8.5] },
+    plazaRuins: { eye: [-2, 8.2, -1], target: [-11, 6.4, -7] },
+    plazaDais: { eye: [15, 9, 16], target: [8, 6.4, 9.5] },
+    plazaGate: { eye: [0.5, ground(0.5, 34) + 2, 34], target: [0, 6.5, 10] },
+    bunkerCovers: { eye: off(gen.pois.find(p => p.id === 'bunker')!.x, gen.pois.find(p => p.id === 'bunker')!.z, gen.pois.find(p => p.id === 'bunker')!.rootYaw + Math.PI / 2 - 0.5, 19, 6), target: [gen.pois.find(p => p.id === 'bunker')!.x, ground(gen.pois.find(p => p.id === 'bunker')!.x, gen.pois.find(p => p.id === 'bunker')!.z) + 1, gen.pois.find(p => p.id === 'bunker')!.z] },
+    towerCovers: { eye: off(tower.x, tower.z, tower.rootYaw + Math.PI / 2 - 0.4, 20, 5), target: [tower.x, ground(tower.x, tower.z) + 1.5, tower.z] },
+    // Landmark close-ups in each POI's authored frame (+z = main entrance).
+    ...(() => {
+      const bunker = gen.pois.find(p => p.id === 'bunker')!;
+      const at = (poi: typeof tower, x: number, y: number, z: number): [number, number, number] => {
+        const c = Math.cos(poi.rootYaw), s = Math.sin(poi.rootYaw);
+        return [poi.x + c * x + s * z, ground(poi.x, poi.z) + y, poi.z - s * x + c * z];
+      };
+      const v = (poi: typeof tower, eye: [number, number, number], target: [number, number, number], fov?: number): View =>
+        ({ eye: at(poi, ...eye), target: at(poi, ...target), fov });
+      const gate = (x: number, z: number, y: number): [number, number, number] => [x, ground(x, z) + y, z];
+      return {
+        lmTowerFront: v(tower, [4, 3.2, 17], [0, 5.2, 0]),
+        lmTowerSide: v(tower, [15, 4.5, 3], [0, 5.8, 0]),
+        lmTowerDeck: v(tower, [1.6, 7.15, -2.0], [-0.5, 6.4, 6]),
+        lmTowerUnder: v(tower, [4.6, 1.7, 7.5], [0, 3.2, 0]),
+        lmTowerRear: v(tower, [-6, 3, -16], [0, 4, -4]),
+        lmTowerFar: v(tower, [22, 12, 42], [0, 5, 0], 55),
+        lmWreckSide: v(wreck, [1.5, 3, 15], [0.5, 1.6, 0]),
+        lmWreckBow: v(wreck, [16, 4.5, -7], [3, 2, 0]),
+        lmWreckDeck: v(wreck, [-5.5, 1.85, 1.6], [5, 2.6, -1.2]),
+        lmWreckStern: v(wreck, [-16, 3.2, 5], [0, 2, 0]),
+        lmWreckFar: v(wreck, [-12, 15, 34], [0, 2, 0], 55),
+        lmBunker: v(bunker, [4.5, 2.8, 13], [0, 1.9, 0]),
+        lmBunkerRoof: v(bunker, [6, 6.2, 7.5], [0, 3.2, -0.5]),
+        lmBunkerInside: v(bunker, [0.4, 1.7, 2.6], [0, 1.2, -3]),
+        lmBunkerRear: v(bunker, [-5, 2.6, -12], [0, 1.6, 0]),
+        lmGate: { eye: gate(0.6, 30.5, 1.7), target: gate(0, 20.4, 2.6) },
+        lmGateBroken: { eye: gate(30.5, -0.6, 1.7), target: gate(20.4, 0, 2.6) },
+      } satisfies Record<string, View>;
+    })(),
   };
 }
 const all = views();

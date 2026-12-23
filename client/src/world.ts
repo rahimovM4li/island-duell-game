@@ -3,7 +3,9 @@
 // Terrain is meshed in 8×8 chunks of 32 m (§5); vegetation is instanced.
 import * as THREE from 'three';
 import { buildWreck } from './wreck-model';
+import { buildWatchtower } from './landmark-models';
 import { buildCombatScenery } from './combat-scenery';
+import { buildCentralIsland } from './central-island-model';
 import { buildPoiScenery } from './poi-scenery';
 import { routeDistance } from '@shared/combat-layout';
 import { PlacementMap } from '@shared/placement';
@@ -13,14 +15,33 @@ import {
 } from '@shared/constants';
 import { sampleHeight, RUINS_FLOOR_HEIGHT } from '@shared/terrain';
 import { fogAt, timeOfDayAt, type LightingPreset } from '@shared/timeline';
-import { bushAt, MIDDLE_ISLAND_ROOT_Y, type WorldGen } from '@shared/worldgen';
+import { bushAt, type WorldGen } from '@shared/worldgen';
 import { auditWorld, type WorldAuditReport } from '@shared/world-audit';
 import { deriveSeed, mulberry32 } from '@shared/rng';
 import { gameAssets, isSharedAssetResource } from './game-assets';
 import {
-  createEnvironmentInstances, createEnvironmentModel, environmentTint, ENVIRONMENT_VARIANTS,
+  createEnvironmentInstances, createEnvironmentModel, environmentTint, ENVIRONMENT_VARIANTS, LOD_KINDS,
   type EnvironmentModelKind,
 } from './environment-models';
+import { kitMaterial, kitTileIndex, setKitGlow } from './environment-kit';
+
+/** Terrain surface classes → kit pixel patterns (turf, sand, rock, dirt). */
+const GROUND_TILES = [kitTileIndex('grass'), kitTileIndex('sand'), kitTileIndex('stone'), kitTileIndex('speckle')];
+
+/** Trees closer than this use the detailed model, the rest the coarse LOD. */
+const TREE_LOD_NEAR = 42;
+/** Re-sort trees after the camera moved this far. */
+const LOD_REFRESH_STEP = 4;
+
+interface TreeLodBatch {
+  near: THREE.InstancedMesh;
+  far: THREE.InstancedMesh;
+  ids: number[];
+  matrices: THREE.Matrix4[];
+  colors: THREE.Color[];
+  x: number[];
+  z: number[];
+}
 
 const DAY_SKY = new THREE.Color(0x6fb3e0);
 const NIGHT_SKY = new THREE.Color(0x0a1020);
@@ -51,7 +72,9 @@ const LIGHTING_STYLE: Record<LightingPreset, LightingStyle> = {
   day: { sky: 0xc4dde6, skyTop: 0x3f8fd6, fog: 0xc4dde6, sun: 0xfff0d4, water: 0x2f97ad, hemiSky: 0xd4ecff, hemiGround: 0x8c7d58, sunIntensity: 1.6, hemiIntensity: 1.3, elevation: 0.92, azimuth: 0.55 },
   dawn: { sky: 0xe6b496, skyTop: 0x7e95c4, fog: 0xe0b59c, sun: 0xffbd72, water: 0x4a7fa0, hemiSky: 0xf2d1bc, hemiGround: 0x6b5340, sunIntensity: 1.3, hemiIntensity: 0.8, elevation: 0.32, azimuth: -0.75 },
   sunset: { sky: 0xd98a6c, skyTop: 0x5d5a92, fog: 0xc98576, sun: 0xff8a4c, water: 0x3f5f84, hemiSky: 0xf0b49a, hemiGround: 0x5a4034, sunIntensity: 1.05, hemiIntensity: 0.62, elevation: 0.2, azimuth: 0.95 },
-  night: { sky: 0x0c1424, skyTop: 0x050a16, fog: 0x0c1424, sun: 0x9db8e8, water: 0x142d4b, hemiSky: 0xa8c0f0, hemiGround: 0x3a463e, sunIntensity: 0.16, hemiIntensity: 0.24, elevation: 0.22, azimuth: 2.1 },
+  // Moonlit, not black: silhouettes and painted signs stay readable while the
+  // torches, lanterns and the central brazier still carry the scene.
+  night: { sky: 0x111d33, skyTop: 0x060c1c, fog: 0x111d33, sun: 0xa8c4f0, water: 0x18365a, hemiSky: 0xa8c0f0, hemiGround: 0x3a463e, sunIntensity: 0.3, hemiIntensity: 0.4, elevation: 0.22, azimuth: 2.1 },
 };
 
 /** Smooth 2D value noise in [0, 1] (deterministic, terrain tinting only). */
@@ -119,40 +142,6 @@ function terrainColor(x: number, z: number, h: number, steep: number, result: TH
 }
 const TMP_CLIFF = new THREE.Color();
 
-/**
- * The authored arena shipped with a cool blue-grey palette that clashed with
- * the warm island. Re-grade its named materials into the shared sandstone /
- * moss palette (absolute values, so repeated matches stay idempotent).
- */
-const MIDDLE_ISLAND_PALETTE: Record<string, number> = {
-  Arena_Floor_BlueGray: 0xb3a892,
-  Arena_Ground_Inset: 0x8a7f6c,
-  Arena_Path_MutedBlue: 0xc7b28a,
-  Arena_Path_MutedSand: 0xd3c39e,
-  Arena_Stone_BlueGray: 0x9d9587,
-  Arena_Stone_Dark: 0x716a60,
-  Arena_Stone_SoftGray: 0xbdb3a0,
-  Arena_Rock_Moss: 0x7d9b45,
-  Arena_Grass_Detail: 0x6c9c3a,
-  Arena_Nature_Desaturated: 0x5f9233,
-  Arena_Nature_Dark: 0x8f897d,
-};
-function restyleMiddleIsland(root: THREE.Object3D): void {
-  root.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      const hex = MIDDLE_ISLAND_PALETTE[material.name];
-      const standard = material as THREE.MeshStandardMaterial;
-      if (hex === undefined || !standard.color) continue;
-      standard.color.setHex(hex);
-      if (!standard.flatShading) {
-        standard.flatShading = true;
-        standard.needsUpdate = true;
-      }
-    }
-  });
-}
 
 export class World {
   readonly scene = new THREE.Scene();
@@ -164,6 +153,9 @@ export class World {
   private zoneTargetMesh: THREE.Mesh;
   private fog: THREE.Fog;
   private resourceInstances = new Map<number, { meshes: THREE.InstancedMesh[]; matrices: THREE.Matrix4[]; index: number }>();
+  private treeLods: TreeLodBatch[] = [];
+  private lodCenter = new THREE.Vector2(Infinity, Infinity);
+  private lodDirty = true;
   private depletedNodes = new Set<number>();
   private resourceRemnants = new Map<number, THREE.Object3D>();
   private grassMesh: THREE.InstancedMesh | null = null;
@@ -223,9 +215,12 @@ export class World {
   }
 
   // ---------- terrain: 8×8 chunks of 32 m, vertex-colored ----------
+  // Flat-shaded facets that share the environment kit's material, so the
+  // ground carries the same pixel patterns (turf, sand, rock, dirt) as the
+  // models standing on it. The pattern fades out with distance.
   private buildTerrain(): void {
     const p = this.gen.params;
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const mat = kitMaterial();
     const color = new THREE.Color();
     const cellsPerChunk = CHUNK_SIZE / TERRAIN_CELL; // 16
     for (let cz = 0; cz < CHUNKS_PER_SIDE; cz++) {
@@ -235,6 +230,7 @@ export class World {
         const verts = cellsPerChunk + 1;
         const pos = new Float32Array(verts * verts * 3);
         const col = new Float32Array(verts * verts * 3);
+        const surface = new Uint8Array(verts * verts);
         const idx: number[] = [];
         for (let iz = 0; iz < verts; iz++) {
           for (let ix = 0; ix < verts; ix++) {
@@ -257,6 +253,7 @@ export class World {
             if (h > 1.25) color.lerp(TERRAIN.trailEdge, shoulder * 0.3);
             color.lerp(TERRAIN.trail, pathBlend * 0.82);
             col[i3] = color.r; col[i3 + 1] = color.g; col[i3 + 2] = color.b;
+            surface[iz * verts + ix] = steep > 0.6 ? 2 : pathBlend > 0.5 ? 3 : h < 1.7 ? 1 : 0;
           }
         }
         for (let iz = 0; iz < verts - 1; iz++) {
@@ -265,12 +262,34 @@ export class World {
             idx.push(a, c, b, b, c, d);
           }
         }
+        // Un-index so every facet is flat and gets one surface pattern (the
+        // class most of its corners share).
+        const triangles = idx.length / 3;
+        const fPos = new Float32Array(idx.length * 3);
+        const fCol = new Float32Array(idx.length * 3);
+        const fUv = new Float32Array(idx.length * 2);
+        const fTile = new Float32Array(idx.length);
+        for (let t = 0; t < triangles; t++) {
+          const [i0, i1, i2] = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
+          const s0 = surface[i0], s1 = surface[i1], s2 = surface[i2];
+          const tile = GROUND_TILES[s1 === s2 ? s1 : s0];
+          for (let k = 0; k < 3; k++) {
+            const v = idx[t * 3 + k], o = t * 3 + k;
+            fPos[o * 3] = pos[v * 3]; fPos[o * 3 + 1] = pos[v * 3 + 1]; fPos[o * 3 + 2] = pos[v * 3 + 2];
+            fCol[o * 3] = col[v * 3]; fCol[o * 3 + 1] = col[v * 3 + 1]; fCol[o * 3 + 2] = col[v * 3 + 2];
+            fUv[o * 2] = pos[v * 3]; fUv[o * 2 + 1] = pos[v * 3 + 2];
+            fTile[o] = tile;
+          }
+        }
         const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        geo.setIndex(idx);
+        geo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(fCol, 3));
+        geo.setAttribute('kitUv', new THREE.BufferAttribute(fUv, 2));
+        geo.setAttribute('kitTile', new THREE.BufferAttribute(fTile, 1));
         geo.computeVertexNormals();
+        geo.computeBoundingSphere();
         const terrain = new THREE.Mesh(geo, mat);
+        terrain.name = 'terrain-chunk';
         terrain.receiveShadow = true;
         this.scene.add(terrain);
       }
@@ -432,8 +451,35 @@ export class World {
     }
     const meshes: THREE.InstancedMesh[] = [];
     for (const { kind, variant, entries } of groups.values()) {
+      if (LOD_KINDS.has(kind)) {
+        // Trees: a detailed near batch and a coarse far batch, refilled by distance.
+        const near = createEnvironmentInstances(kind, entries.length, variant, 0);
+        const far = createEnvironmentInstances(kind, entries.length, variant, 1);
+        const batch: TreeLodBatch = { near, far, ids: [], matrices: [], colors: [], x: [], z: [] };
+        for (const mesh of [near, far]) {
+          mesh.userData.treeVariant = kind.slice('tree_'.length);
+          mesh.frustumCulled = false;
+        }
+        entries.forEach((v) => {
+          const h1 = ((v.id * 2654435761) >>> 0) / 4294967296;
+          const h2 = ((v.id * 2246822519 + 3266489917) >>> 0) / 4294967296;
+          const tall = 0.9 + h1 * 0.22, wide = 0.94 + h2 * 0.12;
+          tmp.position.set(v.x, v.y - 0.1 * v.scale, v.z);
+          tmp.rotation.set(0, v.rot, 0);
+          tmp.scale.set(v.scale * wide, v.scale * tall, v.scale * (2 - wide));
+          tmp.updateMatrix();
+          batch.ids.push(v.id);
+          batch.matrices.push(tmp.matrix.clone());
+          batch.colors.push(environmentTint(kind, v.id, new THREE.Color()));
+          batch.x.push(v.x);
+          batch.z.push(v.z);
+          this.resourceInstances.set(v.id, { meshes: [], matrices: [], index: -1 });
+        });
+        this.treeLods.push(batch);
+        meshes.push(near, far);
+        continue;
+      }
       const mesh = createEnvironmentInstances(kind, entries.length, variant);
-      if (kind.startsWith('tree_')) mesh.userData.treeVariant = kind.slice('tree_'.length);
       entries.forEach((v, i) => {
         // Height/width variance is visual only; trunks stay inside the collider radius.
         const h1 = ((v.id * 2654435761) >>> 0) / 4294967296;
@@ -490,49 +536,50 @@ export class World {
     this.grassMesh = grass;
     this.flowerMesh = meadow;
     this.scene.add(...meshes, grass, meadow);
+    // Until a camera reports in (review pages, tests), every tree is detailed.
+    this.fillTreeLods(0, 0, Infinity);
+  }
+
+  /** Distribute trees between the detailed and coarse batches around (x, z). */
+  private fillTreeLods(x: number, z: number, nearRadius: number): void {
+    const near2 = nearRadius * nearRadius;
+    for (const batch of this.treeLods) {
+      let n = 0, f = 0;
+      for (let i = 0; i < batch.ids.length; i++) {
+        if (this.depletedNodes.has(batch.ids[i])) continue;
+        const dx = batch.x[i] - x, dz = batch.z[i] - z;
+        const target = dx * dx + dz * dz < near2 ? batch.near : batch.far;
+        const slot = target === batch.near ? n++ : f++;
+        target.setMatrixAt(slot, batch.matrices[i]);
+        target.setColorAt(slot, batch.colors[i]);
+      }
+      batch.near.count = n;
+      batch.far.count = f;
+      for (const mesh of [batch.near, batch.far]) {
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+    }
+    this.lodCenter.set(x, z);
+    this.lodDirty = false;
+  }
+
+  /** Re-run the distribution around the last centre (after harvest or reset). */
+  private refreshTreeLods(): void {
+    const known = Number.isFinite(this.lodCenter.x);
+    this.fillTreeLods(known ? this.lodCenter.x : 0, known ? this.lodCenter.y : 0, known ? TREE_LOD_NEAR : Infinity);
+  }
+
+  /** Swap trees between detail levels as the camera moves (cheap: a few hundred matrices). */
+  updateLod(camera: THREE.Vector3): void {
+    if (!this.lodDirty && Math.hypot(camera.x - this.lodCenter.x, camera.z - this.lodCenter.y) < LOD_REFRESH_STEP) return;
+    this.fillTreeLods(camera.x, camera.z, TREE_LOD_NEAR);
   }
 
   private buildRuins(): void {
-    const authored = gameAssets.cloneMiddleIsland();
-    if (authored) {
-      authored.name = 'middle-island';
-      authored.position.y = MIDDLE_ISLAND_ROOT_Y;
-      restyleMiddleIsland(authored);
-      this.scene.add(authored);
-    } else {
-      // Asset-loading failure remains playable: the exact shared collider
-      // proxies become a cheap greybox instead of restoring mismatched ruins.
-      const stone = new THREE.MeshLambertMaterial({ color: 0x7890a0, flatShading: true });
-      const low = new THREE.MeshLambertMaterial({ color: 0x93a9b4, flatShading: true });
-      const nature = new THREE.MeshLambertMaterial({ color: 0x6f8f72, flatShading: true });
-      const fallback = new THREE.Group();
-      fallback.name = 'middle-island-fallback';
-      for (const structure of this.gen.centralStructures) {
-        if (/^(Combat_|Poi_)/.test(structure.name)) continue;
-        const material = structure.name.startsWith('Nature_') ? nature
-          : structure.h < 0.9 ? low : stone;
-        const mesh = structure.shape === 'cylinder'
-          ? new THREE.Mesh(
-            new THREE.CylinderGeometry(structure.radius, structure.radius, structure.h, 12),
-            material,
-          )
-          : new THREE.Mesh(
-            new THREE.BoxGeometry(structure.w, structure.h, structure.d),
-            material,
-          );
-        mesh.name = `fallback-${structure.name}`;
-        mesh.position.set(structure.x, structure.y, structure.z);
-        if (structure.shape === 'box') {
-          mesh.rotation.order = 'YXZ';
-          mesh.rotation.y = structure.rotY;
-          mesh.rotation.x = structure.rotX;
-        }
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        fallback.add(mesh);
-      }
-      this.scene.add(fallback);
-    }
+    // Kit-built plaza: every visible solid is generated from its collider
+    // proxy in gen.centralStructures, so no authored-asset fallback is needed.
+    this.scene.add(buildCentralIsland(this.gen));
 
     const fireLight = new THREE.PointLight(0xff9a63, 4.2, 13, 2);
     fireLight.name = 'middle-island-fire-light';
@@ -543,7 +590,8 @@ export class World {
 
   private buildLandmarks(): void {
     const compactModels = new Map(this.gen.pois.map((poi) => (
-      [poi.id, poi.id === 'wreck' ? buildWreck() : gameAssets.cloneLandmark(poi.id)] as const
+      [poi.id, poi.id === 'wreck' ? buildWreck()
+        : poi.id === 'watchtower' ? buildWatchtower(poi) : gameAssets.cloneLandmark(poi.id)] as const
     )));
     const needsFallback = [...compactModels.values()].some((model) => !model);
     const materials: Record<'wood' | 'metal' | 'stone', THREE.MeshLambertMaterial> | null = needsFallback ? {
@@ -694,6 +742,7 @@ export class World {
       this.resourceRemnants.set(nodeId, chips);
     }
     this.depletedNodes.add(nodeId);
+    if (veg.kind === 'tree') this.refreshTreeLods();
   }
 
   resetResourceNodes(): void {
@@ -709,6 +758,7 @@ export class World {
     }
     this.resourceRemnants.clear();
     this.depletedNodes.clear();
+    this.refreshTreeLods();
     this.localFadedBush = null;
   }
 
@@ -776,6 +826,8 @@ export class World {
   setLightingPreset(preset: LightingPreset): void {
     this.lightingPreset = preset;
     this.nightTorches.visible = preset === 'night';
+    // Embers, lanterns and lit windows of kit models glow brighter after dark.
+    setKitGlow(preset === 'night' ? 1.5 : preset === 'day' ? 0.55 : 0.9);
   }
 
   private buildZoneCylinder(color: number, opacity: number): THREE.Mesh {
@@ -1004,6 +1056,7 @@ export class World {
     this.sun.shadow.map?.dispose();
     this.scene.clear();
     this.resourceInstances.clear();
+    this.treeLods = [];
     this.resourceRemnants.clear();
     this.depletedNodes.clear();
     this.grassMesh = null;

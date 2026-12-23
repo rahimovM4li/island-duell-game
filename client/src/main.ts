@@ -2260,6 +2260,7 @@ function frame(): void {
   );
   if (lastSnap) {
     world.update(t * matchPace, lastSnap.zone.radius, lastSnap.zone.targetRadius, lastSnap.timeOfDay, visualElapsed);
+    world.updateLod(camera.position);
     entities.syncSmokes(lastSnap.smokes, t);
     hud.setTimer(t, lastSnap.phase);
     hud.setZoneInfo(lastSnap.zone, t);
