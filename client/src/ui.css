@@ -831,6 +831,8 @@ table.scores tr.me td { color: var(--accent); font-weight: 700; }
 .settings-scroll { overflow: auto; padding-right: 5px; }
 .settings-panel fieldset { margin-top: 20px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 10px; }
 .settings-panel legend { padding: 0 7px; color: var(--accent); font-size: 13px; font-weight: 750; }
+.model-credit p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.model-credit a { color: #a9dcff; text-decoration: underline; }
 .setting-row { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(180px, .8fr); align-items: center; gap: 18px; padding: 8px 0; color: var(--ink); font-size: 13px; }
 .setting-row small { color: var(--muted); }
 .setting-row input[type='range'] { width: 100%; accent-color: var(--accent); }

@@ -3,7 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 import { C2S, PROTOCOL_VERSION, S2C, type GameEvent, type LobbyStateMsg, type SnapshotMsg } from '../shared/src/protocol';
 
 process.env.TIME_SCALE = '100';
-const PORT = 3187;
+const PORT = 3188;
 const URL = `http://localhost:${PORT}`;
 
 async function until(condition: () => boolean, label: string, timeoutMs = 15_000): Promise<void> {

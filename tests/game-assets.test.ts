@@ -4,6 +4,30 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { findSemanticChild } from '../client/src/game-assets';
 
+describe('reference butterfly asset', () => {
+  it('ships only the rigid knife, preserving the real hinge hierarchy and author credit', () => {
+    const buffer = readFileSync(path.resolve('client/public/assets/butterfly.glb'));
+    const gltf = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
+    const node = (name: string) => gltf.nodes.find((n: any) => n.name === name);
+    expect(node('butterfly-knife').extras.author).toContain('BURNER');
+    expect(node('butterfly-knife').extras.license).toBe('CC BY 4.0');
+    for (const [parent, child] of [['knife-safe-handle', 'knife-safe-grip'],
+      ['knife-blade-pivot', 'knife-bite-pivot'], ['knife-bite-pivot', 'knife-latch-pivot']]) {
+      expect(node(parent).children).toContain(gltf.nodes.indexOf(node(child)));
+    }
+    expect(node('knife-safe-handle').translation).toEqual(node('knife-blade-pivot').translation);
+    expect(gltf.skins ?? []).toHaveLength(0);
+    expect(gltf.animations ?? []).toHaveLength(0);
+    expect(gltf.nodes.some((n: any) => /mixamorig|Armature|Hand/i.test(n.name) && n.name !== 'knife-safe-handle')).toBe(false);
+    const primitives = gltf.meshes.flatMap((m: any) => m.primitives);
+    const triangles = primitives.reduce((n: number, p: any) => n + gltf.accessors[p.indices].count / 3, 0);
+    expect(triangles).toBeLessThanOrEqual(13000);
+    expect(primitives.length).toBeLessThanOrEqual(6);
+    expect(buffer.length).toBeLessThan(200000);
+    expect(gltf.extensionsRequired).toContain('EXT_meshopt_compression');
+  });
+});
+
 describe('authored hand pose export', () => {
   it('preserves grip sockets and the finger-release morph through compression', () => {
     const buffer = readFileSync(path.resolve('client/public/assets/view-hands.glb'));
@@ -22,8 +46,13 @@ describe('authored hand pose export', () => {
     }
     const knife = gltf.nodes.find((entry: any) => entry.name === 'hand_knife');
     const mesh = gltf.meshes[knife.mesh];
-    expect(mesh.extras.targetNames).toContain('release');
-    expect(mesh.primitives.every((primitive: any) => primitive.targets?.length === 1)).toBe(true);
+    expect(mesh.extras.targetNames).toEqual(expect.arrayContaining([
+      'release', 'release_middle', 'release_ring', 'release_pinky',
+    ]));
+    expect(mesh.primitives.every((primitive: any) =>
+      primitive.targets?.length === mesh.extras.targetNames.length)).toBe(true);
+    const trigger = gltf.nodes.find((entry: any) => entry.name === 'hand_trigger');
+    expect(gltf.meshes[trigger.mesh].extras.targetNames).toContain('pull');
     const support = gltf.nodes.find((entry: any) => entry.name === 'hand_support');
     expect(gltf.meshes[support.mesh].extras.targetNames).toContain('close');
     expect(gltf.meshes[support.mesh].extras.targetNames).toContain('bolt');
@@ -178,38 +207,53 @@ describe('helmet GLB assets', () => {
 
     expect(readNodes('props.glb')).toContain('prop_helmet');
     expect(readNodes('character.glb')).toContain('player_helmet');
-    expect(readNodes('character.glb')).toContain('player_forearm_l_pivot');
-    expect(readNodes('character.glb')).toContain('player_forearm_r_pivot');
+    expect(readNodes('character.glb')).toContain('DEF-lowerarm.L');
+    expect(readNodes('character.glb')).toContain('DEF-lowerarm.R');
   });
 });
 
-describe('tactical survivor GLB', () => {
-  it('exports the recolourable carrier, articulated limbs and first-person glove', () => {
+describe('adapted Sketchfab soldier GLB', () => {
+  it('keeps the selected soldier skinned and removes its source firearm', () => {
     const buffer = readFileSync(path.resolve('client/public/assets/character.glb'));
     const jsonLength = buffer.readUInt32LE(12);
     const gltf = JSON.parse(buffer.toString('utf8', 20, 20 + jsonLength)) as {
       nodes?: Array<{ name?: string }>;
       meshes?: Array<{
         name?: string;
-        primitives?: Array<{ indices?: number; attributes?: { POSITION?: number } }>;
+        primitives?: Array<{ indices?: number; material?: number; attributes?: { POSITION?: number; JOINTS_0?: number; WEIGHTS_0?: number; COLOR_0?: number; COLOR_1?: number } }>;
       }>;
       accessors?: Array<{ count?: number }>;
+      materials?: Array<{ pbrMetallicRoughness?: { roughnessFactor?: number } }>;
+      skins?: Array<{ joints: number[] }>;
     };
     const nodes = new Set((gltf.nodes ?? []).flatMap((node) => node.name ? [node.name] : []));
     for (const name of [
-      'player_accent_chest',
-      'player_accent_leg_l',
-      'player_accent_leg_r',
-      'player_accent_wrist_l',
-      'player_accent_wrist_r',
-      'player_forearm_l_pivot',
-      'player_forearm_r_pivot',
-      'view_hand_root',
-      'view_hand_body',
-      'view_hand_accent',
+      'player_rig', 'player_body', 'player_head', 'player_hair', 'player_hands',
+      'DEF-head', 'DEF-arm.L', 'DEF-arm.R',
+      'DEF-lowerarm.L', 'DEF-lowerarm.R',
     ]) {
       expect(nodes).toContain(name);
     }
+
+    expect(nodes).not.toContain('fn Scar.001');
+    expect(gltf.skins?.length).toBe(8);
+    for (const name of ['player_body', 'player_head', 'player_hair', 'player_helmet', 'player_hands',
+      'player_legs', 'player_boots']) {
+      const node = gltf.nodes?.find((entry) => entry.name === name) as { mesh?: number } | undefined;
+      const primitives = node?.mesh === undefined ? undefined : gltf.meshes?.[node.mesh]?.primitives;
+      expect(primitives).toHaveLength(1);
+      expect(primitives?.[0].attributes?.JOINTS_0).toBeTypeOf('number');
+      expect(primitives?.[0].attributes?.WEIGHTS_0).toBeTypeOf('number');
+    }
+    const headNode = gltf.nodes?.find((entry) => entry.name === 'player_head') as { mesh?: number } | undefined;
+    const headPrimitive = headNode?.mesh === undefined ? undefined : gltf.meshes?.[headNode.mesh]?.primitives?.[0];
+    expect(headPrimitive?.attributes?.COLOR_0).toBeTypeOf('number');
+    expect(headPrimitive?.attributes?.COLOR_1).toBeUndefined();
+    const hairNode = gltf.nodes?.find((entry) => entry.name === 'player_hair') as { mesh?: number } | undefined;
+    const hairPrimitive = hairNode?.mesh === undefined ? undefined : gltf.meshes?.[hairNode.mesh]?.primitives?.[0];
+    expect(hairPrimitive?.material).toBeTypeOf('number');
+    // glTF omits roughnessFactor when it uses its matte default of 1.
+    expect(gltf.materials?.[hairPrimitive?.material ?? -1]?.pbrMetallicRoughness?.roughnessFactor ?? 1).toBeGreaterThan(0.95);
 
     const triangles = (gltf.meshes ?? []).reduce((sum, mesh) =>
       sum + (mesh.primitives ?? []).reduce((meshSum, primitive) => {
@@ -218,7 +262,7 @@ describe('tactical survivor GLB', () => {
           (accessor === undefined ? 0 : gltf.accessors?.[accessor]?.count ?? 0) / 3,
         );
       }, 0), 0);
-    expect(triangles).toBeGreaterThanOrEqual(2_500);
-    expect(triangles).toBeLessThanOrEqual(5_000);
+    expect(triangles).toBeGreaterThanOrEqual(11_000);
+    expect(triangles).toBeLessThanOrEqual(13_000);
   });
 });

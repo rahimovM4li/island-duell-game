@@ -147,13 +147,54 @@ describe('weapon animation and material effects', () => {
     entities.update(0.4, 0.4);
     const rig = (entities as any).players.get('runner');
     expect(rig.group.rotation.y).toBe(0);
-    expect(rig.legLeft.rotation.y).toBeLessThan(-1);
-    expect(rig.legRight.rotation.y).toBeLessThan(-1);
+    expect(rig.legLeft.rotation.y).toBeLessThan(-0.25);
+    expect(rig.legRight.rotation.y).toBeLessThan(-0.25);
     expect(Math.abs(rig.group.rotation.z)).toBeLessThan(0.15);
     entities.resetPlayerAnimations();
     expect(rig.legLeft.position.y).toBe(rig.legLeftY);
     expect(rig.legLeft.rotation.y).toBe(rig.legLeftBase.y);
     entities.dispose();
+  });
+
+  it.each(['pistol', 'shotgun', 'rifle'] as const)('keeps the %s sight line clear while breathing and moving in ADS', type => {
+    const entities = new Entities(new THREE.Scene(), new THREE.PerspectiveCamera(55, 16 / 9, 0.08, 400));
+    entities.setViewWeapon(type);
+    entities.setAiming(true);
+    entities.setViewMotion(4, false, true);
+    entities.update(1, 0);
+    const front = entities.viewRoot.getObjectByName(type === 'pistol' ? 'front-sight' : 'iron-sight')!;
+    const initial = front.getWorldPosition(new THREE.Vector3());
+    for (let frame = 1; frame <= 90; frame++) {
+      entities.update(1 / 30, frame / 30);
+      expect(entities.viewmodelStats().centerObstruction).toBeNull();
+      expect(front.getWorldPosition(new THREE.Vector3()).distanceTo(initial)).toBeLessThan(0.0001);
+    }
+    entities.dispose();
+  });
+
+  it('absorbs a real fall, settles after landing and respects reduced motion', () => {
+    const jump = (reduced: boolean, fps: number) => {
+      const entities = new Entities(new THREE.Scene(), new THREE.PerspectiveCamera(), 42, reduced);
+      entities.setViewWeapon('rifle');
+      const weapon = entities.viewRoot.children[0];
+      const phase = (ground: boolean, vy: number, seconds: number) => {
+        entities.setViewMotion(0, false, ground, vy);
+        for (let i = 0; i < Math.round(seconds * fps); i++) entities.update(1 / fps, 0);
+        return weapon.position.y;
+      };
+      const rise = phase(false, 5, 0.2), fall = phase(false, -6, 0.2);
+      const contact = phase(true, -1, 0.06), rest = phase(true, -1, 0.6);
+      entities.dispose();
+      return { rise, fall, contact, rest };
+    };
+    for (const fps of [30, 60, 120]) {
+      const pose = jump(false, fps);
+      expect(pose.rise).toBeLessThan(0);
+      expect(pose.fall).toBeGreaterThan(0);
+      expect(pose.contact).toBeLessThan(-0.015);
+      expect(pose.rest).toBeCloseTo(0, 4);
+    }
+    expect(jump(true, 60)).toEqual({ rise: 0, fall: 0, contact: 0, rest: 0 });
   });
 
   it('moves actual weapon parts and restores them on reload cancellation and switching', () => {

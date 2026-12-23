@@ -1,0 +1,24 @@
+# Only upload the files used by the game image.
+/*
+!/.dockerignore
+!/Dockerfile
+!/package.json
+!/package-lock.json
+!/tsconfig*.json
+!/client/
+!/server/
+!/shared/
+/client/*
+/server/*
+/shared/*
+!/*/package.json
+!/client/index.html
+!/client/vite.config.ts
+!/client/public/
+!/client/src/
+!/server/src/
+!/shared/src/
+**/.env*
+**/node_modules/
+**/*.raw.glb
+**/*.weld.glb

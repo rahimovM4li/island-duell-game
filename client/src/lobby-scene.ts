@@ -579,8 +579,9 @@ export class LobbyScene {
       entry.asset.group.position.y = entry.baseY + breathe * 0.018;
       entry.asset.group.rotation.y = CHARACTER_FACING_CAMERA_Y + entry.baseX * -0.025
         + (this.reduceMotion ? 0 : Math.sin(elapsed * 0.32 + entry.phase) * 0.025);
-      entry.asset.armLeft.rotation.x = 0.04 + breathe * 0.025;
-      entry.asset.armRight.rotation.x = -0.04 - breathe * 0.025;
+      const armRest = Number(entry.asset.group.userData.soldierArmRest ?? 0);
+      entry.asset.armLeft.rotation.x = armRest + 0.04 + breathe * 0.025;
+      entry.asset.armRight.rotation.x = armRest - 0.04 - breathe * 0.025;
     }
     if (!this.reduceMotion) {
       this.clouds.children.forEach((cloud, index) => {

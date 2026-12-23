@@ -41,6 +41,8 @@ export async function startServer(
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+  if (railwayDomain) envOrigins.push(`https://${railwayDomain}`);
   const configuredOrigins = options.corsOrigins ?? envOrigins;
   const originAllowed = (origin: string | undefined) => isOriginAllowed(origin, configuredOrigins);
   const io = new Server(http, {

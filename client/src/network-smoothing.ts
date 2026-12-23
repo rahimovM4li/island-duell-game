@@ -16,14 +16,13 @@ export interface RemoteTransformSample {
   vx: number;
   vy: number;
   vz: number;
+  grounded?: boolean;
+  sprinting?: boolean;
+  sneaking?: boolean;
+  prone?: boolean;
 }
 
-export interface SampledRemoteTransform {
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  pitch: number;
+export interface SampledRemoteTransform extends RemoteTransformSample {
   extrapolatedMs: number;
 }
 
@@ -97,11 +96,12 @@ export function sampleRemoteTransform(
     const extrapolatedMs = clamp(renderAt - last.at, 0, MAX_REMOTE_EXTRAPOLATION_MS);
     const seconds = extrapolatedMs / 1000;
     return {
+      ...last,
       x: last.x + last.vx * seconds,
-      y: last.y + last.vy * seconds,
+      // Grounded movement maintains a small downward velocity for contact.
+      // It is not a fall and must not sink the render rig during packet loss.
+      y: last.y + (last.grounded ? 0 : last.vy * seconds),
       z: last.z + last.vz * seconds,
-      yaw: last.yaw,
-      pitch: last.pitch,
       extrapolatedMs,
     };
   }
@@ -121,11 +121,16 @@ export function sampleRemoteTransform(
   const alpha = clamp((renderAt - a.at) / span, 0, 1);
   const lerp = (from: number, to: number): number => from + (to - from) * alpha;
   return {
+    ...(alpha < 1 ? a : b),
+    at: renderAt,
     x: lerp(a.x, b.x),
     y: lerp(a.y, b.y),
     z: lerp(a.z, b.z),
     yaw: a.yaw + shortestYawDelta(a.yaw, b.yaw) * alpha,
     pitch: lerp(a.pitch, b.pitch),
+    vx: lerp(a.vx, b.vx),
+    vy: a.grounded === b.grounded ? lerp(a.vy, b.vy) : alpha < 1 ? a.vy : b.vy,
+    vz: lerp(a.vz, b.vz),
     extrapolatedMs: 0,
   };
 }

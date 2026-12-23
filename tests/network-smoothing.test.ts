@@ -42,6 +42,16 @@ describe('adaptive network smoothing', () => {
     expect(extrapolated.x).toBeCloseTo(1.35);
   });
 
+  it('lands with the displayed snapshot and never extrapolates ground adhesion below the floor', () => {
+    const samples = [
+      sample(0, 0, { y: 0.3, vy: -5, grounded: false }),
+      sample(50, 0.5, { y: 0, vy: -1, grounded: true }),
+    ];
+    expect(sampleRemoteTransform(samples, 25)).toMatchObject({ y: 0.15, grounded: false, vy: -5 });
+    expect(sampleRemoteTransform(samples, 50)).toMatchObject({ y: 0, grounded: true });
+    expect(sampleRemoteTransform(samples, 120)).toMatchObject({ y: 0, grounded: true });
+  });
+
   it('bounds hitscan rewind and exposes clear connection states', () => {
     expect(recommendedShotRewindMs(80, 60)).toBe(110);
     expect(recommendedShotRewindMs(185, 400)).toBe(220);

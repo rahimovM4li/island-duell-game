@@ -538,6 +538,7 @@ const diagnostics = {
     },
     entities: entities ? {
       ...entities.stats(),
+      characters: entities.characterReviewStats(),
       viewmodel: entities.viewmodelStats(),
       spectatorLabels: entities.spectatorLabelStats(),
     } : null,
@@ -1428,7 +1429,11 @@ function onMatchStart(m: MatchStartMsg): void {
   world.setGraphicsQuality(settings.graphics);
   world.setColliderDebugVisible(showDebug);
   world.scene.add(camera);
-  entities = new Entities(world.scene, camera, m.seed, reduceMotion);
+  entities = new Entities(world.scene, camera, m.seed, reduceMotion, (x, z, baseY) => {
+    const hit = phys?.raycast({ x, y: baseY + 0.45, z }, { x: 0, y: -1, z: 0 }, 1.1, [myId]);
+    if (!hit || hit.playerId || !hit.normal || hit.normal.y < 0.65) return null;
+    return { height: hit.point.y, normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z).normalize() };
+  });
   entities.setViewSkin(colorIndex.get(myId) ?? skinIndex(lobbyProfile.skin));
   phys = new GamePhysics(rapier, gen);
   phys.addPlayer(myId, { x: 0, y: 20, z: 0 });
@@ -1557,6 +1562,7 @@ function onSnapshot(m: SnapshotMsg): void {
       x: p.x, y: p.y, z: p.z,
       yaw: p.yaw, pitch: p.pitch,
       vx: p.vx, vy: p.vy, vz: p.vz,
+      grounded: p.grounded, sprinting: p.sprinting, sneaking: p.sneaking, prone: p.prone,
     });
     while (buf.length > 30) buf.shift();
     entities?.updatePlayer(
@@ -1564,7 +1570,7 @@ function onSnapshot(m: SnapshotMsg): void {
       p.sneaking, p.prone, p.aiming, p.helmet,
       {
         speed: Math.hypot(p.vx, p.vz),
-        vx: p.vx, vz: p.vz,
+        vx: p.vx, vy: p.vy, vz: p.vz,
         grounded: p.grounded,
         sprinting: p.sprinting,
         reloading: p.reloading,
@@ -2002,7 +2008,6 @@ function frame(): void {
   const aiming = roundRunning && alive && input.aim && aimable && !wasReloading;
   if (aiming) onboarding.signal('aim');
   entities.setAiming(aiming);
-  entities.setViewMotion(Math.hypot(move.velX, move.velZ), move.sprinting, move.grounded);
   $('hud').classList.toggle('aiming', aiming);
 
   // ---- sniper scope: hard zoom + overlay + breathing sway (§F1) ----
@@ -2192,23 +2197,23 @@ function frame(): void {
       id, renderX, renderY, renderZ,
       sampled.yaw, sampled.pitch,
       snapP?.alive ?? true, snapP?.weapon ?? 'knife',
-      snapP?.sneaking ?? false, snapP?.prone ?? false, snapP?.aiming ?? false,
+      sampled.sneaking ?? false, sampled.prone ?? false, snapP?.aiming ?? false,
       snapP?.helmet ?? false,
       {
-        speed: Math.hypot(snapP?.vx ?? 0, snapP?.vz ?? 0),
-        vx: snapP?.vx ?? 0, vz: snapP?.vz ?? 0,
-        grounded: snapP?.grounded ?? true,
-        sprinting: snapP?.sprinting ?? false,
+        speed: Math.hypot(sampled.vx, sampled.vz),
+        vx: sampled.vx, vy: sampled.vy, vz: sampled.vz,
+        grounded: sampled.grounded ?? true,
+        sprinting: sampled.sprinting ?? false,
         reloading: snapP?.reloading ?? false,
         flashIntensity: snapP?.flashIntensity ?? 0,
       },
     );
     updateRemoteFootsteps(id, renderX, renderY, renderZ, {
       alive: snapP?.alive ?? true,
-      grounded: snapP?.grounded ?? false,
-      sneaking: snapP?.sneaking ?? false,
-      prone: snapP?.prone ?? false,
-      sprinting: snapP?.sprinting ?? false,
+      grounded: sampled.grounded ?? false,
+      sneaking: sampled.sneaking ?? false,
+      prone: sampled.prone ?? false,
+      sprinting: sampled.sprinting ?? false,
     });
   }
 
@@ -2306,6 +2311,7 @@ function frame(): void {
     );
   }
   updateInteractHint(dt);
+  entities.setViewMotion(Math.hypot(move.velX, move.velZ), move.sprinting, move.grounded, move.velY);
   entities.update(dt, visualElapsed);
 
   // --- F3 debug ---
@@ -2332,6 +2338,7 @@ function frame(): void {
 
   if (!roundRunning || !alive || !inMatch || !networkConnected) input.clearEdges();
   renderer.render(world.scene, camera);
+  entities.renderView(renderer);
   if (finishVictoryAfterRender) finishVictoryCinematic();
 }
 

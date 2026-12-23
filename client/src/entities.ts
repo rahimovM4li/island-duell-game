@@ -8,6 +8,8 @@ import type { ImpactSurface, Vec3 } from '@shared/physics';
 import { deriveSeed, mulberry32, type Rng } from '@shared/rng';
 import {
   CharacterAnimationStateMachine,
+  LandingMotion,
+  sampleVictoryPose,
   selectCharacterAction,
   type CharacterAction,
   type LocomotionState,
@@ -15,8 +17,15 @@ import {
 import { gameAssets, isSharedAssetResource } from './game-assets';
 import { droppedPickupPose } from './pickup-drop-animation';
 import { shouldShowSpectatorLabel } from './spectator-labels';
-import { firstPersonWeapon, reloadPose } from './first-person-weapon';
-import { butterflyKnife, applyKnifePose, knifePose, KNIFE_DRAW_SECONDS, KNIFE_INSPECT_SECONDS, type KnifePose } from './butterfly-knife';
+import { bindGunMechanism, firstPersonWeapon, reloadPose, weaponRecoil, meleeEnvelope } from './first-person-weapon';
+import type { FootGroundSampler } from './soldier-locomotion';
+import { SoldierMotion } from './soldier-motion';
+import { CharacterPoseTransition } from './character-pose-transition';
+import { SoldierCrouchMotion } from './soldier-crouch-motion';
+import { SoldierGunHold } from './soldier-gun-hold';
+import { rigViewWrist, articulateKnifeWrist, viewHandGripWorld, applyKnifeFingers } from './view-hand-wrist';
+import { SoldierHands, attachSoldierKnife } from './soldier-hands';
+import { butterflyKnife, applyKnifePose, blendKnifePose, knifePose, KNIFE_DRAW_SECONDS, KNIFE_INSPECT_SECONDS, type KnifePose } from './butterfly-knife';
 
 const PLAYER_COLORS = PLAYER_SKINS.map((skin) => skin.color);
 const HIT_FLASH_BODY = new THREE.Color(0xffffff);
@@ -29,20 +38,35 @@ interface PlayerRig {
   playerName: string;
   body: THREE.Mesh;
   head: THREE.Mesh;
+  hair?: THREE.Object3D;
+  headPivot: THREE.Object3D;
+  skinned: boolean;
   helmet: THREE.Object3D;
   weapon: THREE.Group;
   armLeft: THREE.Object3D;
   armRight: THREE.Object3D;
   forearmLeft?: THREE.Object3D;
   forearmRight?: THREE.Object3D;
+  handLeft?: THREE.Object3D;
+  handRight?: THREE.Object3D;
   legLeft: THREE.Object3D;
   legRight: THREE.Object3D;
+  shinLeft?: THREE.Object3D;
+  shinRight?: THREE.Object3D;
+  footLeft?: THREE.Object3D;
+  footRight?: THREE.Object3D;
+  toeLeft?: THREE.Object3D;
+  toeRight?: THREE.Object3D;
   armLeftBase: THREE.Euler;
   armRightBase: THREE.Euler;
   forearmLeftBase?: THREE.Euler;
   forearmRightBase?: THREE.Euler;
   legLeftBase: THREE.Euler;
   legRightBase: THREE.Euler;
+  shinLeftBase?: THREE.Euler;
+  shinRightBase?: THREE.Euler;
+  footLeftBase?: THREE.Euler;
+  footRightBase?: THREE.Euler;
   headBase: THREE.Euler;
   weaponBasePosition: THREE.Vector3;
   lookPitch: number;
@@ -51,8 +75,20 @@ interface PlayerRig {
   locomotion: LocomotionState;
   action: CharacterAction;
   speed: number;
+  verticalVelocity?: number;
+  poseTransition?: CharacterPoseTransition;
+  crouchMotion?: SoldierCrouchMotion;
+  gait?: SoldierMotion;
+  gunHold?: SoldierGunHold;
+  mechanism?: ReturnType<typeof bindGunMechanism>;
+  hands?: SoldierHands;
+  motionVelocity?: THREE.Vector3;
   strideYaw?: number;
   strideTarget?: number;
+  gunPoseBlend?: number;
+  aimPoseBlend?: number;
+  reloadPoseBlend?: number;
+  footGroundOffset?: number;
   backwards?: boolean;
   lean?: number;
   leanTarget?: number;
@@ -83,6 +119,15 @@ interface PlayerRig {
   celebrationT: number;
   celebrationWeight: number;
   celebrationYaw: number;
+  celebrationStart?: {
+    rootPitch: number; rootRoll: number;
+    armLeft: THREE.Euler; armRight: THREE.Euler;
+    forearmLeft?: THREE.Euler; forearmRight?: THREE.Euler;
+    legLeft: THREE.Euler; legRight: THREE.Euler;
+    shinLeft?: THREE.Euler; shinRight?: THREE.Euler;
+    footLeft?: THREE.Euler; footRight?: THREE.Euler;
+    head: THREE.Euler;
+  };
   reducedCelebrationMotion: boolean;
 }
 
@@ -492,12 +537,16 @@ function viewmodelFor(weapon: WeaponType | 'none', skinColor: number): THREE.Gro
     primary.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
       new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0),
     ));
+    if (weapon !== 'knife' && !throwable) {
+      primary.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, 0.19, -0.04, 'YXZ')));
+    }
     const primarySocket = heldModel?.getObjectByName(weapon === 'knife' ? 'knife-safe-grip' : 'weapon-primary-grip');
     const target = primarySocket?.getWorldPosition(new THREE.Vector3())
       ?? new THREE.Vector3(0, throwable ? 0 : -0.21, weapon === 'knife' ? 0 : 0.04);
     primary.position.copy(target).sub(handGripOffset(primary));
     primary.userData.restPosition = primary.position.clone();
     g.add(primary);
+    if (weapon === 'knife') rigViewWrist(primary);
     if (weapon === 'pistol' || weapon === 'rifle' || weapon === 'shotgun' || weapon === 'sniper') {
       const support = gameAssets.cloneViewHand(skinColor, 'support')!.group;
       support.name = 'support-hand';
@@ -512,7 +561,9 @@ function viewmodelFor(weapon: WeaponType | 'none', skinColor: number): THREE.Gro
         support.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
           new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0),
         ));
-        support.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.55));
+        // Approach from below and behind. A purely lateral approach exposed
+        // the cut end of the upper arm at the left edge during sprint.
+        support.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, 0.19, 0.60, 'YXZ')));
       }
       const supportTarget = heldModel?.getObjectByName('weapon-support-grip')?.getWorldPosition(new THREE.Vector3())
         ?? new THREE.Vector3(weapon === 'pistol' ? -0.065 : 0, weapon === 'pistol' ? -0.235 : -0.025,
@@ -562,24 +613,22 @@ function viewmodelFor(weapon: WeaponType | 'none', skinColor: number): THREE.Gro
     }
   }
 
-  const scale = weapon === 'knife' ? 0.72 : weapon === 'rifle' ? 0.52
-    : weapon === 'shotgun' || weapon === 'sniper' ? 0.42 : 0.54;
+  const scale = weapon === 'knife' ? 0.72 : throwable ? 0.54 : 0.48;
   g.scale.setScalar(scale);
   const baseRotation = weapon === 'knife' ? { x: 0.65, y: 0, z: 0.92 }
-    : { x: 0, y: weapon === 'rifle' ? 0.08 : -0.08, z: 0 };
+    : { x: 0, y: throwable ? -0.08 : weapon === 'pistol' ? 0.13 : 0.10, z: 0 };
   g.rotation.set(baseRotation.x, baseRotation.y, baseRotation.z);
   g.userData.viewmodelBaseRotation = baseRotation;
-  g.traverse((object) => {
-    if ((object as THREE.Mesh).isMesh) object.layers.enable(1);
-  });
   return g;
 }
 
 function disposeObject(root: THREE.Object3D): void {
+  const skeletons = new Set<THREE.Skeleton>();
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
   root.traverse((obj) => {
+    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) skeletons.add((obj as THREE.SkinnedMesh).skeleton);
     const renderable = obj as THREE.Mesh & THREE.Sprite;
     if (!renderable.isSprite && renderable.geometry && !isSharedAssetResource(renderable.geometry)) {
       geometries.add(renderable.geometry);
@@ -595,6 +644,7 @@ function disposeObject(root: THREE.Object3D): void {
   textures.forEach((texture) => texture.dispose());
   materials.forEach((mat) => mat.dispose());
   geometries.forEach((geometry) => geometry.dispose());
+  skeletons.forEach((skeleton) => skeleton.dispose());
 }
 
 function setObjectOpacity(root: THREE.Object3D, opacity: number): void {
@@ -630,12 +680,16 @@ export class Entities {
 
   // first-person viewmodel
   readonly viewRoot = new THREE.Group();
+  private readonly viewScene = new THREE.Scene();
+  private readonly viewCamera = new THREE.PerspectiveCamera(75, 1, 0.035, 5);
   private viewWeapon: THREE.Group | null = null;
+  private viewMechanism?: ReturnType<typeof bindGunMechanism>;
   private viewWeaponType: WeaponType | 'none' | null = null;
   private viewSkinColor = PLAYER_COLORS[1];
   private knifeT = -1;
   private knifeCurrentPose: KnifePose = knifePose(-1);
   private knifeRestartFrom: KnifePose | null = null;
+  private knifeAttackFrom: KnifePose | null = null;
   private knifeInspect = false;
   private swingT = 1; // 0..1 melee swing animation
   private kickT = 1;  // fire recoil
@@ -643,11 +697,17 @@ export class Entities {
   private aimBlend = 0;
   private sprintBlend = 0;
   private viewSpeed = 0;
+  private viewMotionSpeed = 0;
+  private viewGroundBlend = 1;
   private viewSprinting = false;
   private viewGrounded = true;
+  private viewVerticalSpeed = 0;
+  private viewLift = 0;
+  private readonly viewLanding = new LandingMotion();
   private stridePhase = 0;
   private reloadT = -1;
   private reloadDuration = 1;
+  private reloadReturn?: { progress: number; elapsed: number; contact?: THREE.Vector3 };
   private weaponSwitchT = -1;
   private weaponSwitchCount = 0;
   private lastWeaponSwitchSameWeapon = false;
@@ -663,19 +723,28 @@ export class Entities {
     private camera: THREE.Camera,
     seed = 1,
     private reducedMotion = false,
+    private footGroundSampler?: FootGroundSampler,
   ) {
     this.rng = mulberry32(deriveSeed(seed, 'client-entity-fx'));
-    camera.add(this.viewRoot);
-    this.viewRoot.position.set(0.38, -0.38, -0.72);
-    // Camera-relative fill keeps glove contours legible without changing the
-    // sun or illuminating nearby world geometry.
-    const fill = new THREE.DirectionalLight(0xdce8ff, 0.55);
-    fill.name = 'viewmodel-fill';
-    fill.layers.set(1);
-    fill.position.set(-1.2, 1.5, 1.2);
-    fill.target.position.set(0, 0, -1);
-    camera.add(fill, fill.target);
-    camera.layers.enable(1);
+    const key = new THREE.DirectionalLight(0xffefd8, 2.15);
+    key.position.set(-1.2, 1.5, 0.8);
+    this.viewScene.add(this.viewRoot, key, new THREE.HemisphereLight(0xdce8ff, 0x918675, 1.65));
+  }
+
+  /** Draw just the hands and weapon after the world. The separate depth
+   * buffer clear prevents walls and the ground from cutting through them.
+   * Keep world render counters and avoid a second world/shadow traversal. */
+  renderView(renderer: THREE.WebGLRenderer): void {
+    if (!this.viewRoot.visible || !this.viewWeapon || this.viewWeaponType === 'none') return;
+    const autoClear = renderer.autoClear, autoReset = renderer.info.autoReset;
+    try {
+      renderer.autoClear = renderer.info.autoReset = false;
+      renderer.clearDepth();
+      renderer.render(this.viewScene, this.viewCamera);
+    } finally {
+      renderer.autoClear = autoClear;
+      renderer.info.autoReset = autoReset;
+    }
   }
 
   // ---------- remote players ----------
@@ -699,21 +768,42 @@ export class Entities {
         playerName,
         body: compact.body,
         head: compact.head,
+        hair: compact.hair,
+        headPivot: compact.headPivot,
+        skinned: true,
+        hands: new SoldierHands(compact.group),
+        poseTransition: new CharacterPoseTransition(compact.group),
+        crouchMotion: new SoldierCrouchMotion(compact.group),
+        gait: new SoldierMotion(compact.group, this.footGroundSampler),
+        gunHold: new SoldierGunHold(compact.group, this.footGroundSampler),
+        motionVelocity: new THREE.Vector3(),
         helmet: compact.helmet,
         weapon: compact.weaponSocket,
         armLeft: compact.armLeft,
         armRight: compact.armRight,
         forearmLeft: compact.forearmLeft,
         forearmRight: compact.forearmRight,
+        handLeft: compact.handLeft,
+        handRight: compact.handRight,
         legLeft: compact.legLeft,
         legRight: compact.legRight,
+        shinLeft: compact.shinLeft,
+        shinRight: compact.shinRight,
+        footLeft: compact.footLeft,
+        footRight: compact.footRight,
+        toeLeft: compact.toeLeft,
+        toeRight: compact.toeRight,
         armLeftBase: compact.armLeft.rotation.clone(),
         armRightBase: compact.armRight.rotation.clone(),
         forearmLeftBase: compact.forearmLeft.rotation.clone(),
         forearmRightBase: compact.forearmRight.rotation.clone(),
         legLeftBase: compact.legLeft.rotation.clone(),
         legRightBase: compact.legRight.rotation.clone(),
-        headBase: compact.head.rotation.clone(),
+        shinLeftBase: compact.shinLeft.rotation.clone(),
+        shinRightBase: compact.shinRight.rotation.clone(),
+        footLeftBase: compact.footLeft.rotation.clone(),
+        footRightBase: compact.footRight.rotation.clone(),
+        headBase: compact.headPivot.rotation.clone(),
         weaponBasePosition: compact.weaponSocket.position.clone(),
         lookPitch: 0,
         currentWeapon: null,
@@ -799,7 +889,7 @@ export class Entities {
     group.add(body, head, helmet, weapon, ...extras);
     this.scene.add(group);
     this.players.set(id, {
-      group, nameLabel, playerName, body, head, helmet, weapon, currentWeapon: null,
+      group, nameLabel, playerName, body, head, headPivot: head, skinned: false, helmet, weapon, currentWeapon: null,
       armLeft: leftArm, armRight: rightArm, legLeft: leftLeg, legRight: rightLeg,
       armLeftBase: leftArm.rotation.clone(), armRightBase: rightArm.rotation.clone(),
       legLeftBase: leftLeg.rotation.clone(), legRightBase: rightLeg.rotation.clone(),
@@ -820,9 +910,12 @@ export class Entities {
   }
 
   private resetCelebrationPose(rig: PlayerRig): void {
+    rig.poseTransition?.reset();
     rig.celebrating = false;
+    rig.celebrationStart = undefined;
     rig.celebrationT = 0;
     rig.celebrationWeight = 0;
+    rig.gunPoseBlend = rig.aimPoseBlend = rig.reloadPoseBlend = rig.footGroundOffset = 0;
     rig.group.position.y = rig.baseY;
     rig.group.rotation.x = 0;
     rig.group.rotation.y = rig.celebrationYaw;
@@ -834,10 +927,14 @@ export class Entities {
     if (rig.forearmRight && rig.forearmRightBase) rig.forearmRight.rotation.copy(rig.forearmRightBase);
     rig.legLeft.rotation.copy(rig.legLeftBase);
     rig.legRight.rotation.copy(rig.legRightBase);
+    if (rig.shinLeft && rig.shinLeftBase) rig.shinLeft.rotation.copy(rig.shinLeftBase);
+    if (rig.shinRight && rig.shinRightBase) rig.shinRight.rotation.copy(rig.shinRightBase);
+    if (rig.footLeft && rig.footLeftBase) rig.footLeft.rotation.copy(rig.footLeftBase);
+    if (rig.footRight && rig.footRightBase) rig.footRight.rotation.copy(rig.footRightBase);
     if (rig.legLeftY !== undefined) rig.legLeft.position.y = rig.legLeftY;
     if (rig.legRightY !== undefined) rig.legRight.position.y = rig.legRightY;
-    rig.head.rotation.copy(rig.headBase);
-    rig.helmet.rotation.copy(rig.headBase);
+    rig.headPivot.rotation.copy(rig.headBase);
+    if (!rig.skinned) rig.helmet.rotation.copy(rig.headBase);
   }
 
   /** Creates a visible third-person winner when the local first-person player wins. */
@@ -863,6 +960,16 @@ export class Entities {
     rig.group.visible = true;
     rig.baseY = y;
     rig.celebrationYaw = yaw;
+    rig.celebrationStart = {
+      rootPitch: rig.group.rotation.x,
+      rootRoll: rig.group.rotation.z,
+      armLeft: rig.armLeft.rotation.clone(), armRight: rig.armRight.rotation.clone(),
+      forearmLeft: rig.forearmLeft?.rotation.clone(), forearmRight: rig.forearmRight?.rotation.clone(),
+      legLeft: rig.legLeft.rotation.clone(), legRight: rig.legRight.rotation.clone(),
+      shinLeft: rig.shinLeft?.rotation.clone(), shinRight: rig.shinRight?.rotation.clone(),
+      footLeft: rig.footLeft?.rotation.clone(), footRight: rig.footRight?.rotation.clone(),
+      head: rig.headPivot.rotation.clone(),
+    };
     rig.celebrating = true;
     rig.celebrationT = 0;
     rig.celebrationWeight = 0;
@@ -956,6 +1063,24 @@ export class Entities {
     rig.group.visible = true;
   }
 
+  private resetAnimationState(rig: PlayerRig): void {
+    rig.animation.reset();
+    rig.poseTransition?.reset();
+    rig.gait?.reset();
+    rig.crouchMotion?.reset();
+    rig.gunHold?.reset();
+    rig.locomotion = 'idle';
+    rig.action = 'none';
+    rig.fireT = rig.meleeT = rig.hitT = rig.flashT = 0;
+    rig.reloadElapsed = 0;
+    rig.gunPoseBlend = rig.aimPoseBlend = rig.reloadPoseBlend = rig.footGroundOffset = 0;
+    rig.strideYaw = rig.strideTarget = rig.lean = rig.leanTarget = 0;
+    rig.speed = rig.verticalVelocity = 0;
+    rig.motionVelocity?.set(0, 0, 0);
+    rig.grounded = true;
+    rig.sprinting = rig.sneaking = rig.prone = rig.aiming = rig.reloading = false;
+  }
+
   updatePlayer(
     id: string, x: number, y: number, z: number, yaw: number, pitch: number,
     alive: boolean, weapon: WeaponType, sneaking: boolean, prone: boolean, aiming: boolean,
@@ -963,6 +1088,7 @@ export class Entities {
     motion: {
       speed?: number;
       vx?: number;
+      vy?: number;
       vz?: number;
       grounded?: boolean;
       sprinting?: boolean;
@@ -982,7 +1108,7 @@ export class Entities {
       rig.group.rotation.x = 0;
       rig.group.rotation.z = 0;
       rig.group.scale.set(1, 1, 1);
-      rig.animation.reset();
+      this.resetAnimationState(rig);
     }
     rig.alive = effectiveAlive;
     rig.group.visible = effectiveAlive || (rig.deathT >= 0 && rig.deathT < DEATH_ANIMATION_DURATION);
@@ -996,13 +1122,18 @@ export class Entities {
     rig.baseY = y;
     rig.group.rotation.y = yaw;
     rig.speed = Math.max(0, motion.speed ?? rig.speed);
+    rig.verticalVelocity = motion.vy ?? 0;
+    rig.motionVelocity?.set(motion.vx ?? 0, 0, motion.vz ?? 0);
     const localSide = (motion.vx ?? 0) * Math.cos(yaw) - (motion.vz ?? 0) * Math.sin(yaw);
     const localForward = -(motion.vx ?? 0) * Math.sin(yaw) - (motion.vz ?? 0) * Math.cos(yaw);
     rig.backwards = localForward < -0.1;
     let strideTarget = Math.atan2(-localSide, localForward);
     if (strideTarget > Math.PI / 2) strideTarget -= Math.PI;
     if (strideTarget < -Math.PI / 2) strideTarget += Math.PI;
-    rig.strideTarget = rig.speed > 0.3 && !prone ? strideTarget : 0;
+    // A sidestep turns the hips a little; rotating both legs 90 degrees
+    // twists the knees and ankles around the character's vertical axis.
+    rig.strideTarget = rig.speed > 0.3 && !prone
+      ? THREE.MathUtils.clamp(strideTarget * 0.35, -0.38, 0.38) : 0;
     rig.leanTarget = THREE.MathUtils.clamp(-localSide * 0.012, -0.09, 0.09);
     rig.grounded = motion.grounded ?? rig.grounded;
     rig.sprinting = motion.sprinting ?? false;
@@ -1014,14 +1145,18 @@ export class Entities {
     rig.aiming = aiming;
     rig.lookPitch = pitch;
     rig.helmet.visible = effectiveAlive && helmetEquipped;
+    if (rig.hair) rig.hair.visible = !helmetEquipped;
     if (rig.currentWeapon !== weapon) {
       for (const child of [...rig.weapon.children]) disposeObject(child);
       rig.weapon.clear();
       rig.weapon.add(weaponModel(weapon));
+      rig.mechanism = WEAPONS[weapon].kind === 'hitscan' ? bindGunMechanism(rig.weapon) : undefined;
+      rig.fireT = rig.meleeT = rig.reloadElapsed = 0;
       rig.currentWeapon = weapon;
     }
     rig.weapon.visible = effectiveAlive;
-    rig.weapon.position.z = aiming ? -0.28 : rig.weaponBasePosition.z;
+    rig.weapon.position.z = rig.skinned ? rig.weaponBasePosition.z
+      : aiming ? -0.28 : rig.weaponBasePosition.z;
   }
 
   removePlayer(id: string): void {
@@ -1068,6 +1203,7 @@ export class Entities {
     const rig = this.players.get(id);
     if (!rig) return;
     rig.helmet.visible = false;
+    if (rig.hair) rig.hair.visible = true;
     const origin = rig.group.position.clone();
     origin.y += 1.68;
     for (let i = 0; i < 6; i++) {
@@ -1164,6 +1300,17 @@ export class Entities {
 
   resetPlayerAnimations(): void {
     this.endVictoryCelebration();
+    this.viewLanding.reset();
+    this.viewLift = this.viewVerticalSpeed = this.stridePhase = this.viewMotionSpeed = 0;
+    this.aimBlend = this.sprintBlend = 0;
+    this.viewGroundBlend = this.kickT = this.swingT = 1;
+    this.weaponSwitchT = this.reloadT = this.knifeT = -1;
+    this.reloadReturn = undefined;
+    this.knifeAttackFrom = this.knifeRestartFrom = null;
+    this.knifeCurrentPose = knifePose(-1);
+    this.knifeInspect = this.aiming = this.viewSprinting = false;
+    this.viewGrounded = true;
+    this.viewSpeed = 0;
     for (const rig of this.players.values()) {
       rig.forcedDeath = false;
       rig.deathT = -1;
@@ -1181,9 +1328,9 @@ export class Entities {
       if (rig.legLeftY !== undefined) rig.legLeft.position.y = rig.legLeftY;
       if (rig.legRightY !== undefined) rig.legRight.position.y = rig.legRightY;
       rig.strideYaw = rig.strideTarget = rig.lean = rig.leanTarget = 0;
-      rig.reloadElapsed = 0;
-      rig.head.rotation.copy(rig.headBase);
-      rig.helmet.rotation.copy(rig.headBase);
+      this.resetAnimationState(rig);
+      rig.headPivot.rotation.copy(rig.headBase);
+      if (!rig.skinned) rig.helmet.rotation.copy(rig.headBase);
       rig.lookPitch = 0;
     }
   }
@@ -1429,6 +1576,8 @@ export class Entities {
   }
 
   meleeSwing(): void {
+    this.knifeAttackFrom = this.viewWeaponType === 'knife' && this.knifeT >= 0 && !this.reducedMotion
+      ? { ...this.knifeCurrentPose } : null;
     this.swingT = 0;
     this.knifeT = -1; // combat immediately interrupts a cosmetic flourish
     this.knifeRestartFrom = null;
@@ -1456,13 +1605,20 @@ export class Entities {
       disposeObject(this.viewWeapon);
     }
     this.viewWeapon = viewmodelFor(weapon, this.viewSkinColor);
+    this.viewMechanism = weapon !== 'none' && WEAPONS[weapon].kind === 'hitscan'
+      ? bindGunMechanism(this.viewWeapon) : undefined;
     this.viewWeaponType = weapon;
     this.reloadT = -1;
+    this.reloadReturn = undefined;
+    this.kickT = 1;
+    this.weaponSwitchT = -1;
+    this.aimBlend = 0;
     this.swingT = 1;
     this.knifeT = weapon === 'knife' ? 0 : -1;
     this.knifeInspect = false;
     this.knifeRestartFrom = null;
     this.knifeCurrentPose = weapon === 'knife' ? knifePose(0) : knifePose(-1);
+    this.knifeAttackFrom = null;
     if (weapon === 'knife') applyKnifePose(this.viewWeapon, this.knifeCurrentPose);
     this.viewRoot.add(this.viewWeapon);
     if (animateSwitch && previousWeapon !== null) this.startWeaponSwitch(false);
@@ -1471,9 +1627,9 @@ export class Entities {
   private startWeaponSwitch(sameWeapon: boolean): void {
     this.weaponSwitchT = 0;
     if (this.viewWeaponType === 'knife') {
+      this.knifeRestartFrom = sameWeapon && !this.reducedMotion ? { ...this.knifeCurrentPose } : null;
       this.knifeT = 0;
       this.knifeInspect = false;
-      this.knifeRestartFrom = null;
     }
     this.weaponSwitchCount += 1;
     this.lastWeaponSwitchSameWeapon = sameWeapon;
@@ -1491,17 +1647,24 @@ export class Entities {
 
   setAiming(aiming: boolean): void { this.aiming = aiming; }
 
-  setViewMotion(speed: number, sprinting: boolean, grounded: boolean): void {
+  setViewMotion(speed: number, sprinting: boolean, grounded: boolean, verticalSpeed = 0): void {
     this.viewSpeed = speed;
     this.viewSprinting = sprinting;
     this.viewGrounded = grounded;
+    this.viewVerticalSpeed = verticalSpeed;
   }
 
   setReloading(reloading: boolean, duration = 1): void {
     if (reloading) {
+      this.reloadReturn = undefined;
       if (this.reloadT < 0) this.reloadT = 0;
       this.reloadDuration = Math.max(0.2, duration);
-    } else {
+    } else if (this.reloadT >= 0) {
+      // The weapon is available immediately. Recover the arm from its last
+      // rendered contact, even if the magazine was out when fire interrupted.
+      const support = this.viewWeapon?.getObjectByName('support-hand');
+      this.reloadReturn = { progress: this.reloadT / this.reloadDuration, elapsed: 0,
+        contact: support?.userData.activeTarget?.clone() };
       this.reloadT = -1;
     }
   }
@@ -1551,27 +1714,55 @@ export class Entities {
       }
     }
     for (const rig of this.players.values()) {
+      if (rig.celebrating || rig.deathT >= 0) rig.poseTransition?.reset();
+      else rig.poseTransition?.begin(!rig.grounded ? 'airborne' : rig.prone ? 'prone' : rig.sneaking ? 'crouched' : 'standing');
+      if (rig.celebrating || rig.deathT >= 0 || !rig.grounded || rig.prone || rig.sneaking) rig.gait?.reset();
+      // Procedural states must start from a fresh destination pose. Otherwise
+      // the preceding transition's spine/toe rotations feed back into the next
+      // frame and retain a crouch or running bend indefinitely in prone/air.
+      if (!rig.celebrating && rig.deathT < 0 && (!rig.grounded || rig.prone || rig.sneaking)) rig.gait?.resetPose();
+      if (rig.celebrating || rig.deathT >= 0 || !rig.grounded || rig.prone || !rig.sneaking) rig.crouchMotion?.reset();
       if (rig.celebrating) {
         rig.celebrationT += dt;
-        const weight = rig.celebrationWeight;
-        const beat = rig.reducedCelebrationMotion ? 0 : Math.sin(rig.celebrationT * 7.2);
-        const halfBeat = rig.reducedCelebrationMotion ? 0 : Math.sin(rig.celebrationT * 3.6);
-        const bounce = rig.reducedCelebrationMotion ? 0 : Math.max(0, beat) * 0.105;
-        rig.group.position.y = rig.baseY + bounce * weight;
-        rig.group.rotation.x = 0;
-        rig.group.rotation.y = rig.celebrationYaw + halfBeat * 0.14 * weight;
-        rig.group.rotation.z = beat * 0.055 * weight;
+        const pose = sampleVictoryPose(rig.celebrationT, rig.celebrationWeight, rig.reducedCelebrationMotion);
+        const settle = THREE.MathUtils.smoothstep(rig.celebrationT, 0, 0.32);
+        const start = rig.celebrationStart;
+        const from = (value: number | undefined, target: number): number =>
+          THREE.MathUtils.lerp(value ?? target, target, settle);
+        rig.group.position.y = rig.baseY;
+        rig.group.rotation.x = from(start?.rootPitch, pose.rootPitch);
+        rig.group.rotation.y = rig.celebrationYaw + pose.rootYaw;
+        rig.group.rotation.z = from(start?.rootRoll, pose.rootRoll);
         rig.group.scale.set(1, 1, 1);
-        rig.armLeft.rotation.x = THREE.MathUtils.lerp(rig.armLeftBase.x, rig.armLeftBase.x + beat * 0.32, weight);
-        rig.armRight.rotation.x = THREE.MathUtils.lerp(rig.armRightBase.x, rig.armRightBase.x - beat * 0.32, weight);
-        rig.armLeft.rotation.z = THREE.MathUtils.lerp(rig.armLeftBase.z, rig.armLeftBase.z - 2.35 - halfBeat * 0.18, weight);
-        rig.armRight.rotation.z = THREE.MathUtils.lerp(rig.armRightBase.z, rig.armRightBase.z + 2.35 + halfBeat * 0.18, weight);
-        if (rig.forearmLeft && rig.forearmLeftBase) rig.forearmLeft.rotation.copy(rig.forearmLeftBase);
-        if (rig.forearmRight && rig.forearmRightBase) rig.forearmRight.rotation.copy(rig.forearmRightBase);
-        rig.legLeft.rotation.x = THREE.MathUtils.lerp(rig.legLeftBase.x, rig.legLeftBase.x + beat * 0.22, weight);
-        rig.legRight.rotation.x = THREE.MathUtils.lerp(rig.legRightBase.x, rig.legRightBase.x - beat * 0.22, weight);
-        rig.head.rotation.x = rig.headBase.x;
-        rig.head.rotation.y = rig.headBase.y - halfBeat * 0.16 * weight;
+        rig.armLeft.rotation.x = from(start?.armLeft.x, rig.armLeftBase.x + pose.armLeftX);
+        rig.armRight.rotation.x = from(start?.armRight.x, rig.armRightBase.x + pose.armRightX);
+        rig.armLeft.rotation.z = from(start?.armLeft.z, rig.armLeftBase.z + pose.armLeftZ);
+        rig.armRight.rotation.z = from(start?.armRight.z, rig.armRightBase.z + pose.armRightZ);
+        rig.armLeft.rotation.y = from(start?.armLeft.y, rig.armLeftBase.y);
+        rig.armRight.rotation.y = from(start?.armRight.y, rig.armRightBase.y);
+        if (rig.forearmLeft && rig.forearmLeftBase) {
+          rig.forearmLeft.rotation.x = from(start?.forearmLeft?.x, rig.forearmLeftBase.x + pose.forearmLeftX);
+          rig.forearmLeft.rotation.z = from(start?.forearmLeft?.z, rig.forearmLeftBase.z);
+          rig.forearmLeft.rotation.y = from(start?.forearmLeft?.y, rig.forearmLeftBase.y);
+        }
+        if (rig.forearmRight && rig.forearmRightBase) {
+          rig.forearmRight.rotation.x = from(start?.forearmRight?.x, rig.forearmRightBase.x + pose.forearmRightX);
+          rig.forearmRight.rotation.z = from(start?.forearmRight?.z, rig.forearmRightBase.z);
+          rig.forearmRight.rotation.y = from(start?.forearmRight?.y, rig.forearmRightBase.y);
+        }
+        rig.legLeft.rotation.x = from(start?.legLeft.x, rig.legLeftBase.x + pose.legLeftX);
+        rig.legRight.rotation.x = from(start?.legRight.x, rig.legRightBase.x + pose.legRightX);
+        rig.legLeft.rotation.y = from(start?.legLeft.y, rig.legLeftBase.y);
+        rig.legRight.rotation.y = from(start?.legRight.y, rig.legRightBase.y);
+        rig.legLeft.rotation.z = from(start?.legLeft.z, rig.legLeftBase.z);
+        rig.legRight.rotation.z = from(start?.legRight.z, rig.legRightBase.z);
+        if (rig.shinLeft && rig.shinLeftBase) rig.shinLeft.rotation.x = from(start?.shinLeft?.x, rig.shinLeftBase.x);
+        if (rig.shinRight && rig.shinRightBase) rig.shinRight.rotation.x = from(start?.shinRight?.x, rig.shinRightBase.x);
+        if (rig.footLeft && rig.footLeftBase) rig.footLeft.rotation.x = from(start?.footLeft?.x, rig.footLeftBase.x);
+        if (rig.footRight && rig.footRightBase) rig.footRight.rotation.x = from(start?.footRight?.x, rig.footRightBase.x);
+        rig.headPivot.rotation.x = from(start?.head.x, rig.headBase.x + pose.headPitch);
+        rig.headPivot.rotation.y = from(start?.head.y, rig.headBase.y + pose.headYaw);
+        rig.headPivot.rotation.z = from(start?.head.z, rig.headBase.z);
         rig.weapon.visible = false;
       } else if (rig.deathT >= 0) {
         rig.deathT += dt;
@@ -1586,6 +1777,7 @@ export class Entities {
       } else {
         const frame = rig.animation.update({
           speed: rig.speed,
+          verticalVelocity: rig.verticalVelocity,
           grounded: rig.grounded,
           sprinting: rig.sprinting,
           sneaking: rig.sneaking,
@@ -1597,6 +1789,9 @@ export class Entities {
         rig.fireT = Math.max(0, rig.fireT - dt);
         rig.meleeT = Math.max(0, rig.meleeT - dt);
         rig.hitT = Math.max(0, rig.hitT - dt);
+        // Reload is an independent upper-body layer; being hit must not pause
+        // its clock while the server continues the reload countdown.
+        if (rig.reloading) rig.reloadElapsed = (rig.reloadElapsed ?? 0) + dt;
         rig.action = selectCharacterAction(
           { aiming: rig.aiming, reloading: rig.reloading },
           { fire: rig.fireT > 0, melee: rig.meleeT > 0, hit: rig.hitT > 0 },
@@ -1624,8 +1819,7 @@ export class Entities {
           actionArmLeftX = -Math.sin(phase * Math.PI) * 0.08;
           actionArmRightX = -Math.sin(phase * Math.PI) * 0.1;
         } else if (rig.action === 'reload') {
-          rig.reloadElapsed = (rig.reloadElapsed ?? 0) + dt;
-          const reload = reloadPose(Math.min(0.99, rig.reloadElapsed / (WEAPONS[rig.currentWeapon ?? 'pistol'].reloadTime ?? 1)));
+          const reload = reloadPose(Math.min(0.99, (rig.reloadElapsed ?? 0) / (WEAPONS[rig.currentWeapon ?? 'pistol'].reloadTime ?? 1)));
           actionArmLeftX = 0.25 + reload.reach * 0.4 + reload.magazine * 0.3;
           actionArmRightX = -0.2;
           actionWeaponPitch = 0.28;
@@ -1635,11 +1829,17 @@ export class Entities {
           actionArmRightX = 0.34;
         }
 
-        rig.group.scale.set(1, pose.rootScaleY, 1);
+        rig.group.scale.set(1, rig.skinned ? 1 : pose.rootScaleY, 1);
         rig.group.rotation.x = pose.rootPitch;
         rig.lean = THREE.MathUtils.lerp(rig.lean ?? 0, rig.leanTarget ?? 0, 1 - Math.exp(-dt * 9));
         rig.group.rotation.z = pose.rootRoll + actionRootRoll + (rig.prone ? 0 : rig.lean);
         rig.group.position.y = rig.baseY + pose.rootHeight;
+        if (rig.skinned) {
+          rig.armLeft.rotation.copy(rig.armLeftBase);
+          rig.armRight.rotation.copy(rig.armRightBase);
+          if (rig.forearmLeftBase) rig.forearmLeft?.rotation.copy(rig.forearmLeftBase);
+          if (rig.forearmRightBase) rig.forearmRight?.rotation.copy(rig.forearmRightBase);
+        }
         const armSwing = rig.currentWeapon !== 'knife' && !rig.sprinting && !rig.prone ? 0.15 : 1;
         rig.armLeft.rotation.x = rig.armLeftBase.x + pose.armLeftX * armSwing + actionArmLeftX;
         rig.armRight.rotation.x = rig.armRightBase.x + pose.armRightX * armSwing + actionArmRightX;
@@ -1651,32 +1851,115 @@ export class Entities {
         if (rig.forearmRight && rig.forearmRightBase) {
           rig.forearmRight.rotation.x = rig.forearmRightBase.x + pose.forearmRightX;
         }
+        const soldierWithGun = rig.skinned
+          && (rig.currentWeapon === 'pistol' || rig.currentWeapon === 'rifle'
+            || rig.currentWeapon === 'shotgun' || rig.currentWeapon === 'sniper');
+        rig.gunPoseBlend = THREE.MathUtils.damp(rig.gunPoseBlend ?? 0, soldierWithGun ? 1 : 0, 13, dt);
+        rig.aimPoseBlend = THREE.MathUtils.damp(rig.aimPoseBlend ?? 0, rig.aiming ? 1 : 0, 11, dt);
+        rig.reloadPoseBlend = THREE.MathUtils.damp(rig.reloadPoseBlend ?? 0, rig.reloading ? 1 : 0, 14, dt);
         rig.strideYaw = THREE.MathUtils.lerp(rig.strideYaw ?? 0, rig.strideTarget ?? 0, 1 - Math.exp(-dt * 12));
         const strideSign = rig.backwards && !rig.prone ? -1 : 1;
         rig.legLeft.rotation.y = rig.legLeftBase.y + rig.strideYaw;
         rig.legRight.rotation.y = rig.legRightBase.y + rig.strideYaw;
         rig.legLeft.rotation.x = rig.legLeftBase.x + pose.legLeftX * strideSign;
         rig.legRight.rotation.x = rig.legRightBase.x + pose.legRightX * strideSign;
+        if (rig.shinLeft && rig.shinLeftBase && rig.shinRight && rig.shinRightBase
+          && rig.footLeft && rig.footLeftBase && rig.footRight && rig.footRightBase) {
+          const reverse = rig.backwards && !rig.prone;
+          rig.shinLeft.rotation.x = rig.shinLeftBase.x
+            + (reverse ? pose.shinRightX : pose.shinLeftX);
+          rig.shinRight.rotation.x = rig.shinRightBase.x
+            + (reverse ? pose.shinLeftX : pose.shinRightX);
+          rig.footLeft.rotation.x = rig.footLeftBase.x
+            + (reverse ? -pose.footRightX : pose.footLeftX);
+          rig.footRight.rotation.x = rig.footRightBase.x
+            + (reverse ? -pose.footLeftX : pose.footRightX);
+        }
         rig.legLeftY ??= rig.legLeft.position.y;
         rig.legRightY ??= rig.legRight.position.y;
         // Preserve boot height during the contact half of the stride. The other foot lifts.
         const contact = rig.grounded && !rig.prone && !rig.sneaking;
-        rig.legLeft.position.y = rig.legLeftY + (contact ? -0.83 * (1 - Math.cos(pose.legLeftX)) + Math.max(0, -pose.legLeftX) * 0.12 : 0);
-        rig.legRight.position.y = rig.legRightY + (contact ? -0.83 * (1 - Math.cos(pose.legRightX)) + Math.max(0, -pose.legRightX) * 0.12 : 0);
+        if (!rig.skinned) {
+          rig.legLeft.position.y = rig.legLeftY + (contact ? -0.83 * (1 - Math.cos(pose.legLeftX)) + Math.max(0, -pose.legLeftX) * 0.12 : 0);
+          rig.legRight.position.y = rig.legRightY + (contact ? -0.83 * (1 - Math.cos(pose.legRightX)) + Math.max(0, -pose.legRightX) * 0.12 : 0);
+        }
         rig.legLeft.rotation.z = rig.legLeftBase.z + pose.legLeftZ;
         rig.legRight.rotation.z = rig.legRightBase.z + pose.legRightZ;
-        const headPitch = rig.headBase.x - rig.lookPitch * 0.8 + pose.headLift;
-        rig.head.rotation.x = headPitch;
-        rig.helmet.rotation.x = headPitch;
-        rig.weapon.position.x = THREE.MathUtils.lerp(rig.weaponBasePosition.x, 0, pose.weaponCenter);
-        rig.weapon.rotation.x = -rig.lookPitch + Math.PI / 2 * pose.weaponCenter + actionWeaponPitch;
+        if (rig.skinned && rig.grounded && !rig.prone && !rig.sneaking && rig.gait) {
+          rig.gait.update(dt, rig.baseY, rig.motionVelocity!, rig.sprinting,
+            rig.currentWeapon === 'knife' && rig.action !== 'melee', frame.landing * 0.065);
+          rig.footGroundOffset = 0;
+        } else if (rig.skinned && rig.grounded && !rig.prone && rig.toeLeft && rig.toeRight) {
+          rig.gait?.reset();
+          rig.group.updateMatrixWorld(true);
+          const leftHeight = rig.toeLeft.getWorldPosition(new THREE.Vector3()).y;
+          const rightHeight = rig.toeRight.getWorldPosition(new THREE.Vector3()).y;
+          // The snapshot position is about 10 cm above the terrain. The toe
+          // joint is 4 cm above the sole; keep the lower boot near the ground.
+          const toeGround = rig.baseY - 0.06;
+          const desiredOffset = THREE.MathUtils.clamp(
+            toeGround - Math.min(leftHeight, rightHeight), -0.12, 0.12);
+          rig.footGroundOffset = THREE.MathUtils.damp(rig.footGroundOffset ?? 0,
+            desiredOffset, 18, dt);
+        } else {
+          rig.gait?.reset();
+          rig.footGroundOffset = THREE.MathUtils.damp(rig.footGroundOffset ?? 0, 0, 18, dt);
+        }
+        if (rig.skinned) rig.group.position.y += rig.footGroundOffset ?? 0;
+        // The imported head's local +X points to the actor's left.
+        const lookOffset = rig.lookPitch * (rig.skinned ? -0.65 : 0.8);
+        const headPitch = rig.headBase.x + lookOffset + pose.headLift * (rig.skinned ? -1 : 1);
+        if (rig.gait && rig.grounded && !rig.prone && !rig.sneaking) rig.headPivot.rotation.x += lookOffset;
+        else rig.headPivot.rotation.x = headPitch;
+        if (!rig.skinned) rig.helmet.rotation.x = headPitch;
+        rig.weapon.position.x = rig.skinned ? rig.weaponBasePosition.x
+          : THREE.MathUtils.lerp(rig.weaponBasePosition.x, 0, pose.weaponCenter);
+        rig.weapon.rotation.x = rig.lookPitch
+          + (rig.skinned ? 0 : Math.PI / 2 * pose.weaponCenter) + actionWeaponPitch;
         rig.weapon.rotation.z = actionWeaponRoll;
+        rig.poseTransition?.apply(dt, rig.baseY);
+        if (rig.sneaking && !rig.prone && rig.grounded) {
+          rig.crouchMotion?.update(dt, rig.baseY, rig.motionVelocity!);
+        }
       }
-      rig.weapon.position.y = THREE.MathUtils.lerp(
+      rig.weapon.position.y = rig.skinned ? rig.weaponBasePosition.y : THREE.MathUtils.lerp(
         rig.weaponBasePosition.y,
         1.3,
         rig.aiming ? 1 : 0,
       );
+      const heldGun = rig.skinned && !rig.celebrating && rig.deathT < 0 && !!rig.mechanism;
+      const remoteReloadProgress = rig.reloading ? Math.min(0.99, (rig.reloadElapsed ?? 0)
+        / (WEAPONS[rig.currentWeapon ?? 'pistol'].reloadTime ?? 1)) : -1;
+      const remoteRecoil = weaponRecoil(1 - rig.fireT / FIRE_ACTION_DURATION);
+      const remotePose = reloadPose(remoteReloadProgress);
+      if (!rig.celebrating && rig.deathT < 0) rig.mechanism?.(remotePose, remoteRecoil);
+      // Relax the support fingers in transit, close them on the new grip.
+      const reach = remotePose.reach;
+      const supportCurl = 0.82 - 1.6 * reach * (1 - reach) + 0.12 * remotePose.boltHand;
+      rig.hands?.update(dt, rig.celebrating ? 0.4 : rig.currentWeapon === 'knife'
+        ? 0.38 + Math.min(1, rig.speed / 6) * 0.28 : supportCurl, 0.98, heldGun ? remoteRecoil : undefined);
+      const gunPlaced = heldGun && rig.gunHold?.update(dt, rig.weapon, {
+        pistol: rig.currentWeapon === 'pistol', aiming: rig.aimPoseBlend ?? 0,
+        sprinting: rig.sprinting && rig.grounded, speed: rig.speed, pitch: rig.lookPitch, firing: rig.fireT > 0,
+        baseY: rig.grounded ? rig.baseY : undefined,
+        stance: rig.prone ? 'prone' : rig.sneaking ? 'crouched' : 'standing',
+        reloadProgress: remoteReloadProgress,
+        recoil: remoteRecoil * 0.08,
+        weight: rig.gunPoseBlend ?? 0,
+      });
+      if (!heldGun) rig.gunHold?.reset();
+      if (rig.skinned && rig.currentWeapon === 'knife') {
+        attachSoldierKnife(rig.weapon);
+      } else if (rig.skinned && rig.weapon.parent && !gunPlaced) {
+        const desired = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+          rig.weapon.rotation.x, 0, rig.weapon.rotation.z,
+        ));
+        rig.group.updateMatrixWorld(true);
+        const handWorld = rig.weapon.parent.getWorldQuaternion(new THREE.Quaternion());
+        const actorWorld = rig.group.getWorldQuaternion(new THREE.Quaternion());
+        rig.weapon.quaternion.copy(handWorld.invert()).multiply(actorWorld).multiply(desired);
+      }
+      if (!rig.celebrating && rig.deathT < 0) rig.poseTransition?.remember(rig.baseY);
       rig.flashT = Math.max(0, rig.flashT - dt);
       rig.blindedBlend += (rig.blindedTarget - rig.blindedBlend) * (1 - Math.exp(-dt * 11));
       const flash = Math.min(1, rig.flashT / 0.08);
@@ -1691,59 +1974,90 @@ export class Entities {
     }
     this.swingT = Math.min(1, this.swingT + dt * 3.2);
     this.kickT = Math.min(1, this.kickT + dt * 7);
-    this.aimBlend += ((this.aiming && this.reloadT < 0 ? 1 : 0) - this.aimBlend) * (1 - Math.exp(-dt * 14));
-    this.sprintBlend += ((this.viewSprinting && !this.aiming && this.reloadT < 0 ? 1 : 0) - this.sprintBlend) * (1 - Math.exp(-dt * 12));
-    this.stridePhase += this.viewSpeed * dt * 1.9;
+    // The sniper uses the HUD scope. Moving the hidden solid optic onto
+    // the camera axis would cover the target on the first frame of unzoom.
+    const ironSights = this.aiming && this.viewMechanism && this.viewWeaponType !== 'sniper' && this.reloadT < 0;
+    this.aimBlend = THREE.MathUtils.damp(this.aimBlend, ironSights ? 1 : 0, 14, dt);
+    const sprinting = this.viewSprinting && this.viewGrounded && !this.aiming && this.reloadT < 0 && this.kickT >= 1;
+    this.sprintBlend = THREE.MathUtils.damp(this.sprintBlend, sprinting ? 1 : 0, sprinting ? 10 : this.kickT < 1 ? 50 : 18, dt);
+    this.viewMotionSpeed = THREE.MathUtils.damp(this.viewMotionSpeed, this.viewSpeed, 12, dt);
+    this.viewGroundBlend = THREE.MathUtils.damp(this.viewGroundBlend, this.viewGrounded ? 1 : 0, 14, dt);
+    this.stridePhase += this.viewMotionSpeed * this.viewGroundBlend * dt * 1.9;
+    const landing = this.viewLanding.update(dt, this.viewGrounded, this.viewVerticalSpeed);
+    this.viewLift = THREE.MathUtils.damp(this.viewLift, this.viewGrounded ? 0
+      : -THREE.MathUtils.clamp(this.viewVerticalSpeed / 6.5, -1, 1), 15, dt);
     const knifeView = this.viewWeaponType === 'knife';
     const longGunView = this.viewWeaponType === 'rifle'
       || this.viewWeaponType === 'shotgun' || this.viewWeaponType === 'sniper';
-    const hipX = knifeView ? 0.23 : longGunView ? 0.20 : 0.38;
-    const hipY = knifeView ? -0.20 : longGunView ? -0.14 : -0.28;
-    const hipZ = knifeView ? -0.86 : longGunView ? -0.68 : -0.72;
-    const aimY = this.viewWeaponType === 'pistol' ? -0.09 : this.viewWeaponType === 'sniper' ? -0.086 : this.viewWeaponType === 'rifle' ? -0.07 : -0.065;
+    const pistolView = this.viewWeaponType === 'pistol';
+    const hipX = knifeView ? 0.23 : longGunView ? 0.19 : pistolView ? 0.23 : 0.38;
+    const hipY = knifeView ? -0.20 : this.viewWeaponType === 'sniper' ? -0.205
+      : longGunView ? -0.16 : pistolView ? -0.185 : -0.28;
+    const hipZ = knifeView ? -0.86 : longGunView ? -0.44 : pistolView ? -0.59 : -0.72;
+    // Sight heights in model space. Keep the notch below the reticle,
+    // including the tip of the pistol's front post.
+    const aimY = -(pistolView ? 0.193 : 0.176) * (this.viewWeapon?.scale.y ?? 1);
+    const aspect = (this.camera as THREE.PerspectiveCamera).aspect ?? 1;
+    const fov = THREE.MathUtils.lerp(75, 60, this.aimBlend);
+    if (this.viewCamera.aspect !== aspect || Math.abs(this.viewCamera.fov - fov) > 0.01) {
+      this.viewCamera.aspect = aspect;
+      this.viewCamera.fov = fov;
+      this.viewCamera.updateProjectionMatrix();
+    }
     this.viewRoot.position.set(
       THREE.MathUtils.lerp(hipX, 0, this.aimBlend),
-      THREE.MathUtils.lerp(hipY, aimY, this.aimBlend),
-      THREE.MathUtils.lerp(hipZ, this.viewWeaponType === 'rifle' ? -0.68 : -0.57, this.aimBlend),
+      THREE.MathUtils.lerp(hipY, aimY, this.aimBlend ** 2),
+      THREE.MathUtils.lerp(hipZ, pistolView ? -0.53 : -0.39, this.aimBlend),
     );
     if (this.viewWeapon) {
-      if (longGunView) {
-        this.viewWeapon.scale.setScalar(THREE.MathUtils.lerp(0.52, this.viewWeaponType === 'rifle' ? 0.34 : 0.42, this.aimBlend));
-      }
       const baseRotation = this.viewWeapon.userData.viewmodelBaseRotation as {
         x: number; y: number; z: number;
       } | undefined;
       const isKnife = knifeView;
-      const swing = Math.sin(this.swingT * Math.PI) * 1.1;
-      const kick = Math.sin(this.kickT * Math.PI) * 0.06;
+      const swing = meleeEnvelope(this.swingT) * 1.1;
+      const recoil = weaponRecoil(this.kickT) * (this.reducedMotion ? 0.45 : 1);
+      const kick = recoil * 0.045;
       let reloadDrop = 0;
       let reloadRoll = 0;
       let switchDrop = 0;
       let switchRoll = 0;
       let switchSide = 0;
       let progress = -1;
+      let recovery = 1;
       if (this.reloadT >= 0) {
         this.reloadT += dt;
         progress = Math.min(1, this.reloadT / this.reloadDuration);
-        reloadDrop = Math.sin(progress * Math.PI);
-        reloadRoll = Math.sin(progress * Math.PI * 2) * 0.18 - reloadDrop * 0.55;
         if (progress >= 1) this.reloadT = -1;
+      } else if (this.reloadReturn) {
+        this.reloadReturn.elapsed += dt;
+        recovery = 1 - THREE.MathUtils.smoothstep(this.reloadReturn.elapsed, 0, 0.18);
+        if (recovery > 0) progress = this.reloadReturn.progress;
+        else this.reloadReturn = undefined;
+      }
+      if (progress >= 0) {
+        reloadDrop = Math.sin(progress * Math.PI) * recovery;
+        reloadRoll = Math.sin(progress * Math.PI * 2) * 0.14 * recovery - reloadDrop * 0.48;
       }
       if (this.weaponSwitchT >= 0) {
         this.weaponSwitchT += dt;
         const progress = Math.min(1, this.weaponSwitchT / 0.3);
-        const envelope = Math.sin(progress * Math.PI);
+        // A newly equipped model enters from below the frame. Only a
+        // same-model slot change starts from the already visible pose.
+        const envelope = this.lastWeaponSwitchSameWeapon ? Math.sin(progress * Math.PI)
+          : 1 - THREE.MathUtils.smoothstep(progress, 0, 1);
         switchDrop = envelope * (this.reducedMotion ? 0.075 : 0.22);
         switchRoll = envelope * (this.reducedMotion ? 0.06 : 0.28);
         switchSide = envelope * (this.reducedMotion ? 0.02 : 0.075);
         if (progress >= 1) this.weaponSwitchT = -1;
       }
-      this.viewWeapon.rotation.x = (baseRotation?.x ?? 0) - swing * (isKnife ? 0.42 : 0.9) + reloadDrop * 0.35;
+      this.viewWeapon.rotation.x = (baseRotation?.x ?? 0) - swing * (isKnife ? 0.42 : 0.9) + reloadDrop * 0.16
+        + recoil * THREE.MathUtils.lerp(0.035, 0.014, this.aimBlend);
       this.viewWeapon.rotation.y = (baseRotation?.y ?? -0.08) * (1 - this.aimBlend);
       this.viewWeapon.rotation.z = (baseRotation?.z ?? 0) + reloadRoll + switchRoll;
-      this.viewWeapon.position.x = -reloadDrop * 0.18 + switchSide;
+      this.viewWeapon.position.x = reloadDrop * 0.028 + switchSide;
       this.viewWeapon.position.z = swing * (isKnife ? -0.28 : -0.25) + kick + reloadDrop * 0.04 + switchDrop * 0.2;
-      this.viewWeapon.position.y = Math.sin(time * 1.7) * 0.008 + reloadDrop * 0.18 - switchDrop;
+      const breath = this.reducedMotion ? 0 : Math.sin(time * 1.7) * 0.006 * (1 - this.aimBlend);
+      this.viewWeapon.position.y = breath + reloadDrop * 0.105 - switchDrop;
       if (isKnife) {
         const duration = this.knifeInspect ? KNIFE_INSPECT_SECONDS : KNIFE_DRAW_SECONDS;
         if (this.knifeT >= 0) {
@@ -1757,45 +2071,52 @@ export class Entities {
         let pose = targetPose;
         if (this.knifeRestartFrom && this.knifeT >= 0) {
           const u = THREE.MathUtils.clamp(this.knifeT / 0.12, 0, 1);
-          const blend = u * u * (3 - 2 * u);
           const from = this.knifeRestartFrom;
-          pose = {
-            blade: THREE.MathUtils.lerp(from.blade, targetPose.blade, blend),
-            bite: THREE.MathUtils.lerp(from.bite, targetPose.bite, blend),
-            wrist: THREE.MathUtils.lerp(from.wrist, targetPose.wrist, blend),
-            inspect: THREE.MathUtils.lerp(from.inspect, targetPose.inspect, blend),
-            grip: THREE.MathUtils.lerp(from.grip, targetPose.grip, blend),
-          };
+          pose = blendKnifePose(from, targetPose, u);
           if (u >= 1) this.knifeRestartFrom = null;
+        }
+        if (this.knifeAttackFrom) {
+          // Catch the blade before the thrust peak instead of teleporting a
+          // half-folded mechanism to the combat pose. Damage timing is unchanged.
+          const catchProgress = this.swingT / 0.32;
+          pose = blendKnifePose(this.knifeAttackFrom, knifePose(-1), catchProgress);
+          if (catchProgress >= 1) { this.knifeAttackFrom = null; pose = knifePose(-1); }
         }
         applyKnifePose(this.viewWeapon, pose);
         this.knifeCurrentPose = pose;
         const hand = this.viewWeapon.getObjectByName('trigger-hand');
+        const beforeWrist = this.viewWeapon.quaternion.clone();
         if (hand?.userData.anatomicalHand) {
           // The palm stays on the safe handle while lower fingers clear the
           // moving handle only during the hinge's release phase.
           const release = pose.grip;
           hand.position.copy(hand.userData.restPosition as THREE.Vector3);
-          hand.traverse((object) => {
-            const mesh = object as THREE.Mesh;
-            const index = mesh.morphTargetDictionary?.release;
-            if (index !== undefined && mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = release;
-          });
+          applyKnifeFingers(hand, release);
           hand.userData.gripRelease = release;
+          const knife = this.viewWeapon.getObjectByName('butterfly-knife');
+          if (knife) articulateKnifeWrist(hand, knife, pose, swing);
         }
-        this.viewWeapon.rotation.z += pose.wrist * 0.55;
-        this.viewWeapon.rotation.y += pose.inspect * 0.12;
-        this.viewWeapon.position.x += pose.inspect * 0.15 - swing * 0.16;
-        this.viewWeapon.position.y -= pose.inspect * 0.05;
+        this.viewWeapon.rotation.z += pose.wrist * 0.18 + pose.turn * 0.06;
+        this.viewWeapon.rotation.x -= pose.inspect * 0.09;
+        this.viewWeapon.rotation.y += pose.inspect * 0.10 - pose.turn * 0.12;
+        // Rotate around the hand, not around the blade hinge: the wrist should
+        // not orbit the knife when the player rolls it to examine the finish.
+        if (hand) {
+          const pivot = hand.position.clone().multiply(this.viewWeapon.scale);
+          this.viewWeapon.position.add(pivot.clone().applyQuaternion(beforeWrist))
+            .sub(pivot.applyQuaternion(this.viewWeapon.quaternion));
+        }
+        this.viewWeapon.position.x += pose.inspect * 0.09 - swing * 0.16;
+        this.viewWeapon.position.y += pose.inspect * 0.015 + pose.wrist * 0.035;
+        this.viewWeapon.position.z += pose.inspect * 0.018;
       }
       const mechanism = reloadPose(progress);
-      const magazine = this.viewWeapon.getObjectByName('moving-magazine');
-      const bolt = this.viewWeapon.getObjectByName('moving-bolt');
-      if (magazine) {
-        magazine.position.y = -mechanism.magazine * 0.52;
-        magazine.rotation.z = mechanism.magazine * -0.15;
+      if (this.reloadReturn) {
+        mechanism.magazine = mechanism.bolt = 0;
+        mechanism.magazineHand *= recovery;
+        mechanism.boltHand *= recovery;
       }
-      if (bolt) bolt.position.z = mechanism.bolt * 0.13 + Math.sin(this.kickT * Math.PI) * 0.055;
+      this.viewMechanism?.(mechanism, recoil);
       const support = this.viewWeapon.getObjectByName('support-hand');
       if (support) {
         const rest = support.userData.restPosition as THREE.Vector3;
@@ -1808,7 +2129,11 @@ export class Entities {
           support.rotateX(-mechanism.boltHand * 0.18);
         }
         const restTarget = support.userData.restTarget as THREE.Vector3 | undefined;
-        if (restTarget && progress >= 0) {
+        if (restTarget && this.reloadReturn?.contact) {
+          const contact = restTarget.clone().lerp(this.reloadReturn.contact, recovery);
+          support.position.copy(contact).sub(handGripOffset(support));
+          support.userData.activeTarget = contact;
+        } else if (restTarget && progress >= 0) {
           this.viewWeapon.updateMatrixWorld(true);
           const contact = restTarget.clone();
           const magazineGrip = this.viewWeapon.getObjectByName('weapon-magazine-grip');
@@ -1821,13 +2146,15 @@ export class Entities {
             const target = this.viewWeapon.worldToLocal(boltGrip.getWorldPosition(new THREE.Vector3()));
             contact.lerp(target, mechanism.boltHand);
           }
+          // Swing around the left side instead of cutting through the receiver.
+          contact.x -= 0.11 * Math.sin(Math.PI * mechanism.reach);
           support.position.copy(contact).sub(handGripOffset(support));
           support.userData.activeTarget = contact;
         } else {
           support.position.copy(rest);
           if (restTarget) support.userData.activeTarget = restTarget;
         }
-        const close = mechanism.magazineHand;
+        const close = mechanism.magazineHand * (1 - mechanism.boltHand);
         const boltCurl = mechanism.boltHand * 0.75;
         support.traverse((object) => {
           const mesh = object as THREE.Mesh;
@@ -1838,11 +2165,15 @@ export class Entities {
         });
         support.userData.gripClose = close;
       }
-      const motion = this.reducedMotion ? 0 : (1 - this.aimBlend) * (this.viewGrounded ? Math.min(1, this.viewSpeed / 6) : 0);
-      this.viewWeapon.position.x += Math.sin(this.stridePhase) * 0.028 * motion;
-      this.viewWeapon.position.y += Math.cos(this.stridePhase * 2) * 0.018 * motion - this.sprintBlend * 0.08;
-      this.viewWeapon.rotation.x += this.sprintBlend * 0.32;
-      this.viewWeapon.rotation.z -= this.sprintBlend * 0.3;
+      const handlingWeight = 1 - Math.max(isKnife ? this.knifeCurrentPose.inspect * 0.85 : 0, reloadDrop * 0.8);
+      const free = this.reducedMotion ? 0 : (1 - this.aimBlend) * handlingWeight;
+      const motion = free * this.viewGroundBlend * Math.min(1, this.viewMotionSpeed / 6);
+      const sprint = this.sprintBlend * free;
+      this.viewWeapon.position.x += Math.sin(this.stridePhase) * 0.023 * motion + sprint * 0.025;
+      this.viewWeapon.position.y += Math.cos(this.stridePhase * 2) * 0.011 * motion
+        - sprint * 0.042 + free * (this.viewLift * 0.024 - landing * 0.047);
+      this.viewWeapon.rotation.x += sprint * (isKnife ? 0.16 : -0.095) + free * (this.viewLift * 0.035 - landing * 0.05);
+      this.viewWeapon.rotation.z -= sprint * 0.22;
     }
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const f = this.fx[i];
@@ -1878,9 +2209,13 @@ export class Entities {
     switching: boolean;
     knifeAnimating: boolean;
     knifeInspecting: boolean;
+    knifeWristAngle: number;
+    knifeForearmRoll: number;
+    knifeSkinnedHands: number;
     knifeProgress: number;
     knifeBladeAngle: number;
     knifeGripRelease: number;
+    referenceKnife: boolean;
     centerObstruction: string | null;
     primaryGripError: number | null;
     supportGripError: number | null;
@@ -1895,15 +2230,14 @@ export class Entities {
       ndcMax: { x: number; y: number; z: number };
     }>;
   } {
-    this.camera.updateMatrixWorld(true);
+    this.viewCamera.updateMatrixWorld(true);
     this.viewRoot.updateMatrixWorld(true);
     const triggerHand = this.viewWeapon?.getObjectByName('trigger-hand');
     const primarySocket = this.viewWeapon?.getObjectByName(
       this.viewWeaponType === 'knife' ? 'knife-safe-grip' : 'weapon-primary-grip',
     );
     const primaryGripError = triggerHand?.userData.anatomicalHand && primarySocket
-      ? new THREE.Vector3().copy(triggerHand.userData.gripCenter as THREE.Vector3)
-        .applyMatrix4(triggerHand.matrixWorld).distanceTo(primarySocket.getWorldPosition(new THREE.Vector3()))
+      ? viewHandGripWorld(triggerHand).distanceTo(primarySocket.getWorldPosition(new THREE.Vector3()))
       : null;
     const supportHand = this.viewWeapon?.getObjectByName('support-hand');
     const supportGripError = supportHand?.userData.anatomicalHand && supportHand.userData.activeTarget
@@ -1912,7 +2246,7 @@ export class Entities {
         .distanceTo(this.viewWeapon!.localToWorld((supportHand.userData.activeTarget as THREE.Vector3).clone()))
       : null;
     const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), this.viewCamera);
     const centerObstruction = this.viewRoot.visible && this.viewWeapon
       ? raycaster.intersectObject(this.viewWeapon, true)[0]?.object.name ?? null
       : null;
@@ -1929,7 +2263,7 @@ export class Entities {
       for (const x of [bounds.min.x, bounds.max.x]) {
         for (const y of [bounds.min.y, bounds.max.y]) {
           for (const z of [bounds.min.z, bounds.max.z]) {
-            const projected = new THREE.Vector3(x, y, z).project(this.camera);
+            const projected = new THREE.Vector3(x, y, z).project(this.viewCamera);
             ndcMin.min(projected);
             ndcMax.max(projected);
           }
@@ -1949,9 +2283,13 @@ export class Entities {
       switching: this.weaponSwitchT >= 0,
       knifeAnimating: this.knifeT >= 0,
       knifeInspecting: this.knifeT >= 0 && this.knifeInspect,
+      knifeWristAngle: (triggerHand?.userData.wrist as THREE.Bone | undefined)?.quaternion.angleTo(new THREE.Quaternion()) ?? 0,
+      knifeForearmRoll: (triggerHand?.userData.forearmTwist as THREE.Bone | undefined)?.rotation.y ?? 0,
+      knifeSkinnedHands: triggerHand ? (() => { let count = 0; triggerHand.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) count++; }); return count; })() : 0,
       knifeProgress: this.knifeT < 0 ? -1 : this.knifeT / (this.knifeInspect ? KNIFE_INSPECT_SECONDS : KNIFE_DRAW_SECONDS),
       knifeBladeAngle: this.viewWeapon?.getObjectByName('knife-blade-pivot')?.rotation.z ?? 0,
       knifeGripRelease: this.viewWeapon?.getObjectByName('trigger-hand')?.userData.gripRelease ?? 0,
+      referenceKnife: this.viewWeapon?.getObjectByName('butterfly-knife')?.userData.referenceKnife === true,
       centerObstruction,
       primaryGripError,
       supportGripError,
@@ -1985,6 +2323,17 @@ export class Entities {
     };
   }
 
+  characterReviewStats() {
+    this.camera.updateMatrixWorld(true);
+    return [...this.players.entries()].map(([id, rig]) => {
+      const pos = rig.group.getWorldPosition(new THREE.Vector3());
+      const center = rig.group.localToWorld(new THREE.Vector3(0, 1.1, 0));
+      const ndc = center.project(this.camera);
+      return { id, x: pos.x, y: pos.y, z: pos.z, ndcX: ndc.x, ndcY: ndc.y, action: rig.action, locomotion: rig.locomotion,
+        grounded: rig.grounded, gait: rig.gait?.reviewState() ?? null };
+    });
+  }
+
   dispose(): void {
     this.endVictoryCelebration();
     this.clearPlayers();
@@ -1996,10 +2345,11 @@ export class Entities {
     this.fx.length = 0;
     if (this.careBeacon) { this.scene.remove(this.careBeacon); disposeObject(this.careBeacon); }
     this.careBeacon = null;
-    this.camera.remove(this.viewRoot);
+    this.viewScene.clear();
     disposeObject(this.viewRoot);
     this.viewRoot.clear();
     this.viewWeapon = null;
+    this.viewMechanism = undefined;
     this.viewWeaponType = null;
   }
 }

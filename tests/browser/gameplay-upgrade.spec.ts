@@ -88,6 +88,12 @@ test('upgraded firearms fire, aim, reload and switch through real game input', a
     await expect.poll(async () => (await view()).weapon).toBe('pistol');
     await page.waitForTimeout(350);
     await page.screenshot({ path: testInfo.outputPath('pistol.png') });
+    await page.mouse.down({ button: 'right' });
+    await expect.poll(() => page.locator('#hud').evaluate(el => el.classList.contains('aiming'))).toBe(true);
+    await page.waitForTimeout(350);
+    expect((await view()).centerObstruction).toBeNull();
+    await page.screenshot({ path: testInfo.outputPath('pistol-aim.png') });
+    await page.mouse.up({ button: 'right' });
     expect((await view()).hands).toHaveLength(2);
     expect((await view()).hands.every((hand: any) => hand.anatomical)).toBe(true);
     expect((await view()).primaryGripError).toBeLessThan(0.001);
@@ -106,6 +112,7 @@ test('upgraded firearms fire, aim, reload and switch through real game input', a
     await expect.poll(async () => (await view()).knifeAnimating).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('butterfly-draw.png') });
     await expect.poll(async () => (await view()).knifeAnimating).toBe(false);
+    expect((await view()).referenceKnife).toBe(true);
     expect((await view()).knifeGripRelease).toBe(0);
     expect((await view()).primaryGripError).toBeLessThan(0.001);
     expect((await view()).centerObstruction).toBeNull();
@@ -134,7 +141,7 @@ test('upgraded firearms fire, aim, reload and switch through real game input', a
     const blockedInspectFrames = await page.evaluate(async () => {
       const hits: string[] = [];
       const started = performance.now();
-      while (performance.now() - started < 1700) {
+      while (performance.now() - started < 2500) {
         await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
         const stats = (window as any).__ISLAND_DUELL_DIAGNOSTICS__.snapshot().entities?.viewmodel;
         if (stats?.centerObstruction) hits.push(stats.centerObstruction);
@@ -151,7 +158,7 @@ test('upgraded firearms fire, aim, reload and switch through real game input', a
     await expect.poll(async () => (await view()).stabbing).toBe(true);
     await page.mouse.up();
     expect((await view()).knifeAnimating).toBe(false);
-    expect((await view()).knifeGripRelease).toBe(0);
+    await expect.poll(async () => (await view()).knifeGripRelease).toBe(0);
     await page.screenshot({ path: testInfo.outputPath('butterfly-stab.png') });
     await page.keyboard.press('4');
     await expect.poll(async () => (await view()).weapon).toBe('grenade');
@@ -179,6 +186,11 @@ test('upgraded firearms fire, aim, reload and switch through real game input', a
     expect((await view()).primaryGripError).toBeLessThan(0.001);
     expect((await view()).supportGripError).toBeLessThan(0.001);
     await page.screenshot({ path: testInfo.outputPath('sniper-grip.png') });
+    await page.mouse.down({ button: 'right' });
+    await expect.poll(async () => (await view()).visible).toBe(false);
+    await page.mouse.up({ button: 'right' });
+    await expect.poll(async () => (await view()).visible).toBe(true);
+    expect((await view()).centerObstruction).toBeNull();
     await page.keyboard.press('1');
     await expect.poll(async () => (await view()).knifeAnimating).toBe(true);
     await command('empty-slots');

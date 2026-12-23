@@ -10,12 +10,21 @@ An existing custom F key binding takes priority over inspection.
 
 ## Design and references
 
-The desired feel is a readable, responsive first-person balisong: dark milled
-handles, visible hinges, a cyan/violet/pink/gold blade, an opening flourish and a
-short forward stab. The knife provides a reliable fallback and an 8% movement
+The first-person balisong uses BURNER's red/black perforated handles, real hinge
+positions and curved blade, with satin steel and a brighter honed bevel. It has
+an opening flourish, a visible close/reopen inspection and a short forward stab.
+The knife provides a reliable fallback and an 8% movement
 bonus; firearms retain their ranged role. There are no new melee pickups.
 
-- [CSanywhere](https://csany.vercel.app/) was inspected in the browser. Its loadout
+- The shipped [FPS butterfly knife by BURNER (Alexander_Ovelar)](https://sketchfab.com/3d-models/fps-butterfly-knife-fc1dcc17f9434540a7165255dfa7f66a)
+  is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  The user supplied `fps_butterfly_knife.glb`; its embedded author/license agree
+  with the Sketchfab API response saved in `art/source/butterfly/license.json`.
+  Attribution and modifications are shown in the game's settings and embedded
+  in the adapted GLB. Only the knife is used; the supplied arms and 33.48-second
+  combined animation are excluded. The game's existing hand mesh and release
+  morph remain unchanged.
+- [CSanywhere](https://csany.vercel.app/) informed the older procedural fallback. Its loadout
   preview showed Butterfly / Prism Tide with dark perforated handles and a colored
   blade. The arena loaded, but its mouse-capture gate prevented an actual combat
   playthrough in the in-app browser. The visual design is a reference; the model,
@@ -27,16 +36,25 @@ bonus; firearms retain their ranged role. There are no new melee pickups.
 - [Three.js MeshPhysicalMaterial](https://threejs.org/docs/pages/MeshPhysicalMaterial.html):
   clearcoat and iridescence provide the finish, alongside a vertex-color fade.
 
-The implementation follows the installed Three.js gameplay, geometry, materials
-and animation skills. The procedural approach needs no additional downloaded
-model or texture. The existing firearm/character GLBs remain in use.
+`scripts/blender/build_butterfly.py` reconstructs four rigid parts from source
+skin weights in rest pose, preserves UVs and split normals, and exports actual
+hinge positions. Run it with Blender, then `npm run assets:build`. An optional
+source path can follow `--`; the default is the user's Downloads GLB.
+The result is `client/public/assets/butterfly.glb`: 122,800 bytes, 12,318 triangles,
+six material primitives, a 512px WebP texture and Meshopt geometry. Shared geometry,
+materials and one generated reflection map avoid per-player duplication.
 
 ## Behavior and implementation
 
-- The draw lasts 0.92 seconds; inspection lasts 1.65 seconds. Both use time-based
-  hinge keyframes with smooth interpolation. Reduced motion keeps the hinges still.
-- A confirmed melee attack interrupts cosmetic animation and thrusts the knife
-  forward. Damage remains server-authoritative: 35 base damage, 0.55-second cooldown,
+- The draw lasts 0.92 seconds; inspection lasts 2.35 seconds. Both use time-based
+  hinge keyframes with continuous velocity through passing poses and stationary holds at catches. Fingers release
+  before the hinges move. The safe handle stays attached to the hand socket;
+  its placement keeps the folded blade on the outside of the palm. The bite
+  handle follows the blade's second hinge; the latch swings clear during release.
+  Reduced motion keeps the hinges still.
+- A confirmed melee attack interrupts inspection, catches the blade within
+  100ms and thrusts forward. Restarts blend equivalent hinge angles without an
+  extra full rotation. Damage remains server-authoritative: 35 base damage, 0.55-second cooldown,
   1.8 m configured reach plus the existing melee contact tolerance. Cover blocks hits.
 - Switching slots preserves the combat cooldown. Inspection cannot bypass it.
 - The same butterfly geometry appears on remote players; the elaborate flip is
@@ -62,6 +80,11 @@ passed in the complete run; the gameplay and movement smoke scenarios passed aga
 after the final hand-pose and grenade-cooldown fixture adjustments. The ready,
 inspect and stab screenshots were visually checked.
 
-Known limits: no separately rigged finger animation or randomized knife skins.
-The existing generated melee swish is retained. A later cosmetic pass could add
-finger poses and hinge clicks without changing combat timing.
+Current knife review: `art/reviews/butterfly/README.md`. Reproduce the real-input
+gameplay check with `npx playwright test tests/browser/gameplay-upgrade.spec.ts
+--config=scripts/knife.playwright.config.ts` after building. Capture the actual
+player camera with `node scripts/capture-butterfly.mjs`. Both use the fixture's
+server on port 3193 and shut it down afterwards.
+
+The existing finger-release morph is synchronized to the knife timeline; there
+is no per-finger runtime IK. The existing generated melee swish is retained.

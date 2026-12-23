@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><title>Charakteranimationen · Prüfung</title>
+<link rel="icon" type="image/webp" href="/assets/branding/island-duell-logo.webp">
+<style>
+body{margin:0;background:#18242b;color:#e8f0f3;font:14px system-ui}canvas{display:block}aside{position:fixed;top:18px;left:18px;width:260px;max-height:calc(100vh - 72px);overflow:auto;padding:18px;background:#18242bef;border-radius:12px}summary{font-size:19px;font-weight:600;cursor:pointer}label{display:block;margin:12px 0}select,input,button{accent-color:#7dcaad}select,button{padding:7px;color:inherit;background:#30414b;border:1px solid #67818c;border-radius:5px}select{float:right}input[type=range]{width:100%}small{display:block;color:#bacbd3;line-height:1.5;margin-top:12px}.actions{display:flex;gap:6px;flex-wrap:wrap}#stats{font:11px monospace;white-space:pre-wrap;margin-top:14px}@media(max-width:700px){aside{top:8px;left:8px;padding:12px;width:230px}aside:has(details:not([open])){width:auto}}
+</style>
+<aside><details open><summary>Charakteranimationen</summary><small>Gegner-Modell mit der Animation aus dem Spiel. Zum freien Blick die Steuerung einklappen.</small>
+<label>Bewegung <select id="direction"><option value="0">Vorwärts</option><option value="45">Vorne rechts</option><option value="90">Rechts</option><option value="135">Hinten rechts</option><option value="180">Rückwärts</option><option value="225">Hinten links</option><option value="270">Links</option><option value="315">Vorne links</option></select></label>
+<label>Tempo <output id="speedValue">4</output> m/s<input id="speed" type="range" min="0" max="9" step="0.1" value="4"></label>
+<label>Waffe <select id="weapon"><option>rifle</option><option>pistol</option><option>shotgun</option><option>sniper</option><option>knife</option></select></label>
+<label>Haltung <select id="stance"><option value="standing">Stehen</option><option value="crouched">Hocken</option><option value="prone">Liegen</option></select></label>
+<label>Kamera <select id="view"><option value="front">Vorne</option><option value="back">Hinten</option><option value="left">Linke Seite</option><option value="right">Rechte Seite</option><option value="three">Dreiviertel</option></select></label>
+<label>Blickhöhe<input id="pitch" type="range" min="-1.2" max="1.2" step="0.05" value="0"></label>
+<label>Körperrichtung<input id="yaw" type="range" min="-3.14" max="3.14" step="0.025" value="0"></label>
+<label>Abspieltempo <select id="timeScale"><option value="1">Normal</option><option value="0.5">½ Tempo</option><option value="0.25">¼ Tempo</option></select></label>
+<label><input id="aim" type="checkbox"> Zielen</label><label><input id="reload" type="checkbox"> Nachladen</label><label><input id="pause" type="checkbox"> Pause</label>
+<div class="actions"><button id="jump">Springen</button><button id="fire">Schuss / Schlag</button><button id="turn">90° im Stand</button><button id="reset">Zurücksetzen</button></div><div id="stats"></div></details></aside>
+<script type="module" src="/src/animation-review.ts"></script></html>

@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { islandMaterial } from './art-direction';
+import { gameAssets } from './game-assets';
 
 export const KNIFE_DRAW_SECONDS = 0.92;
-export const KNIFE_INSPECT_SECONDS = 1.65;
+export const KNIFE_INSPECT_SECONDS = 2.35;
 export const KNIFE_MODEL_SCALE = { x: 0.65, y: 0.78, z: 0.72 } as const;
 
 /** Original balisong: separate hinge mechanism, milled handles and a beveled fade blade. */
 export function butterflyKnife(): THREE.Group {
+  const asset = gameAssets.cloneButterfly();
+  if (asset) return asset;
   const root = new THREE.Group();
   root.name = 'butterfly-knife';
   root.scale.set(KNIFE_MODEL_SCALE.x, KNIFE_MODEL_SCALE.y, KNIFE_MODEL_SCALE.z);
@@ -111,44 +114,74 @@ export function butterflyKnife(): THREE.Group {
   return root;
 }
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
+// Quintic ease has zero velocity AND acceleration at the catch/hold beats.
+const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const frames = [
-  [0, 1, 1, -0.65], [0.18, 1.5, 0.7, 0.18], [0.42, 2.08, -0.85, -0.16],
-  [0.67, 2, 0.34, 0.12], [0.86, 2, -0.055, -0.035], [1, 2, 0, 0],
+  [0, 1, 1, -0.38], [0.12, 1, 1, -0.30], [0.34, 1.52, 0.64, 0.14],
+  [0.57, 2, -0.24, -0.10], [0.75, 2, 0.06, 0.04], [0.86, 2, 0, 0], [1, 2, 0, 0],
 ] as const;
-// An inspection starts with the open blade, rolls the free handle through the
-// fingers, then holds the open knife briefly before returning to the idle grip.
+// Close visibly into the handle channels, then reopen on the outside of the
+// palm. The safe handle remains anchored under thumb/index throughout.
 const inspectFrames = [
-  [0, 0, 0, 0], [0.10, 0.08, -0.12, 0.18], [0.24, 0.90, 0.72, -0.20],
-  [0.39, 1.65, -0.75, -0.32], [0.54, 2.05, 0.35, 0.12],
-  [0.69, 2, 0, 0.14], [0.84, 2, 0, 0.14], [1, 2, 0, 0],
+  // time, blade/pi, bite/pi, wrist flex, forearm roll, elbow presentation
+  [0, 0, 0, 0, 0, 0],
+  [0.10, 0, 0, 0.34, 0.20, 0.70], // wind up before releasing the mechanism
+  [0.18, -0.12, -0.32, -0.36, -0.30, 1],
+  [0.30, -1, -1, -0.62, -0.68, 0.80], // close with a visible wrist follow-through
+  [0.36, -1, -1, -0.40, -0.52, 0.72],
+  [0.43, -1, -1, 0.46, 0.20, 0.84], // hand leads the reopening impulse
+  [0.55, -0.05, -0.24, 0.66, 0.62, 0.95],
+  [0.63, 0, 0.04, -0.12, 0.76, 0.82], // catch and absorb the momentum
+  [0.71, 0, 0, 0.06, 1.02, 0.78],
+  [0.82, 0, 0, 0.06, 1.02, 0.78], // present the finish
+  [1, 0, 0, 0, 0, 0],
 ] as const;
 
-export interface KnifePose { blade: number; bite: number; wrist: number; inspect: number; grip: number }
+export interface KnifePose { blade: number; bite: number; wrist: number; inspect: number; grip: number; turn: number; roll: number; arm: number }
+
+// Quintic Hermite carries velocity through intermediate keys and matches zero
+// acceleration on both sides. Reversals and holds settle without a sharp kick.
+function sampleChannel(timeline: readonly (readonly number[])[], t: number, channel: number): number {
+  const end = timeline.findIndex(frame => frame[0] > t);
+  const i = Math.max(0, (end < 0 ? timeline.length - 1 : end) - 1);
+  const a = timeline[i], b = timeline[i + 1];
+  const slope = (index: number) => (timeline[index + 1][channel] - timeline[index][channel]) / (timeline[index + 1][0] - timeline[index][0]);
+  const tangent = (index: number) => {
+    if (index === 0 || index === timeline.length - 1) return 0;
+    const before = slope(index - 1), after = slope(index);
+    return before * after <= 0 ? 0 : 2 * before * after / (before + after);
+  };
+  const duration = b[0] - a[0], u = (t - a[0]) / duration;
+  const delta = b[channel] - a[channel];
+  const v0 = duration * tangent(i), v1 = duration * tangent(i + 1);
+  return a[channel] + v0 * u
+    + (10 * delta - 6 * v0 - 4 * v1) * u ** 3
+    + (-15 * delta + 8 * v0 + 7 * v1) * u ** 4
+    + (6 * delta - 3 * v0 - 3 * v1) * u ** 5;
+}
 
 /** One timeline drives hinges, wrist and finger contact. -1 is the open combat pose. */
 export function knifePose(progress: number, inspect = false, reducedMotion = false): KnifePose {
-  if (progress < 0 || progress >= 1 || reducedMotion) return { blade: 0, bite: 0, wrist: 0, inspect: 0, grip: 0 };
+  if (progress < 0 || progress >= 1 || reducedMotion) return { blade: 0, bite: 0, wrist: 0, inspect: 0, grip: 0, turn: 0, roll: 0, arm: 0 };
   const t = THREE.MathUtils.clamp(progress, 0, 1);
   const timeline = inspect ? inspectFrames : frames;
-  const end = timeline.findIndex((f) => f[0] > t);
-  const b = timeline[end < 0 ? timeline.length - 1 : end];
-  const a = timeline[Math.max(0, (end < 0 ? timeline.length - 1 : end) - 1)];
-  const k = smooth((t - a[0]) / (b[0] - a[0] || 1));
   const grip = inspect
-    ? smooth(THREE.MathUtils.clamp((t - 0.13) / 0.16, 0, 1))
-      * (1 - smooth(THREE.MathUtils.clamp((t - 0.59) / 0.14, 0, 1)))
-    : smooth(THREE.MathUtils.clamp((t - 0.12) / 0.14, 0, 1))
-      * (1 - smooth(THREE.MathUtils.clamp((t - 0.76) / 0.17, 0, 1)));
+    ? smooth(THREE.MathUtils.clamp(t / 0.13, 0, 1))
+      * (1 - smooth(THREE.MathUtils.clamp((t - 0.56) / 0.09, 0, 1)))
+    : smooth(THREE.MathUtils.clamp(t / 0.12, 0, 1))
+      * (1 - smooth(THREE.MathUtils.clamp((t - 0.78) / 0.18, 0, 1)));
   const presentation = inspect
-    ? smooth(THREE.MathUtils.clamp(t / 0.08, 0, 1))
+    ? smooth(THREE.MathUtils.clamp(t / 0.18, 0, 1))
       * (1 - smooth(THREE.MathUtils.clamp((t - 0.82) / 0.18, 0, 1))) : 0;
   return {
-    blade: THREE.MathUtils.lerp(a[1], b[1], k) * Math.PI,
-    bite: THREE.MathUtils.lerp(a[2], b[2], k) * Math.PI,
-    wrist: THREE.MathUtils.lerp(a[3], b[3], k),
+    blade: sampleChannel(timeline, t, 1) * Math.PI,
+    bite: sampleChannel(timeline, t, 2) * Math.PI,
+    wrist: sampleChannel(timeline, t, 3),
+    roll: inspect ? sampleChannel(inspectFrames, t, 4) : sampleChannel(frames, t, 3) * 0.7,
+    arm: inspect ? sampleChannel(inspectFrames, t, 5) : grip * 0.25,
     inspect: presentation,
     grip,
+    turn: inspect ? presentation * smooth(THREE.MathUtils.clamp((t - 0.48) / 0.34, 0, 1)) : 0,
   };
 }
 
@@ -157,6 +190,21 @@ export function applyKnifePose(model: THREE.Object3D, pose: KnifePose): void {
   const bite = model.getObjectByName('knife-bite-pivot');
   if (blade) blade.rotation.z = pose.blade;
   if (bite) bite.rotation.z = pose.bite;
+  const latch = model.getObjectByName('knife-latch-pivot');
+  if (latch) latch.rotation.z = -0.75 * pose.grip;
+}
+
+/** Match equivalent hinge turns when a flourish is interrupted or restarted. */
+export function blendKnifePose(from: KnifePose, to: KnifePose, progress: number): KnifePose {
+  const t = smooth(THREE.MathUtils.clamp(progress, 0, 1));
+  const angle = (a: number, b: number) => THREE.MathUtils.lerp(a, b + Math.round((a - b) / (Math.PI * 2)) * Math.PI * 2, t);
+  return { blade: angle(from.blade, to.blade), bite: angle(from.bite, to.bite),
+    wrist: THREE.MathUtils.lerp(from.wrist, to.wrist, t),
+    roll: THREE.MathUtils.lerp(from.roll, to.roll, t),
+    arm: THREE.MathUtils.lerp(from.arm, to.arm, t),
+    inspect: THREE.MathUtils.lerp(from.inspect, to.inspect, t),
+    grip: THREE.MathUtils.lerp(from.grip, to.grip, t),
+    turn: THREE.MathUtils.lerp(from.turn, to.turn, t) };
 }
 
 export function animateKnife(model: THREE.Object3D, progress: number, inspect: boolean, reducedMotion: boolean): KnifePose {

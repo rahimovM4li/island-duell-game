@@ -7,7 +7,7 @@ auf der Insel kämpft weiterhin jeder gegen jeden.
 
 ## Spielen und lokal starten
 
-Öffentlich: [https://island-duell-game.onrender.com](https://island-duell-game.onrender.com)
+[Island Duell online spielen](https://island-duell-production.up.railway.app)
 
 ```bash
 npm install
@@ -26,8 +26,22 @@ Anderer Port (PowerShell): `$env:PORT=4000; npm start`
 Anderer Port (macOS/Linux): `PORT=4000 npm start`.
 
 Zusätzliche Browser-Origins werden serverseitig als kommaseparierte Allowlist
-über `CORS_ORIGINS` ergänzt. Standardmäßig sind localhost und die Render-Origin
-erlaubt. Cookies oder Credentials werden nicht verwendet.
+über `CORS_ORIGINS` ergänzt. Standardmäßig sind localhost, die bisherige
+Render-Adresse und die HTTPS-Adresse aus `RAILWAY_PUBLIC_DOMAIN` erlaubt.
+Cookies oder Credentials werden nicht verwendet.
+
+### Auf Railway aktualisieren
+
+Client und Spielserver laufen gemeinsam in einem Docker-Container. Nur eine
+Instanz verwenden, da Partys und Matches im Arbeitsspeicher liegen. Ein
+Neustart beendet laufende Spiele. Vor einem Update unter
+[`/health`](https://island-duell-production.up.railway.app/health) prüfen,
+ob noch Räume oder Partys aktiv sind.
+
+Der aktuelle Stand wurde über die Railway CLI hochgeladen. Für weitere
+Updates im Projektordner mit `railway link` das Projekt `island-duell`
+und die Umgebung `production` auswählen. Anschließend mit
+`railway up --service island-duell` veröffentlichen.
 
 ## Lobby und Spielmodi
 

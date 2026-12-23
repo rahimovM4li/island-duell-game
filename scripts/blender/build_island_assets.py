@@ -1168,7 +1168,8 @@ def main() -> None:
         "02_PROPS": ("props.glb", build_props),
         "03_ENVIRONMENT": ("environment.glb", build_environment),
         "04_LANDMARKS": ("landmarks.glb", build_landmarks),
-        "05_CHARACTER": ("character.glb", build_character),
+        # The playable character has its own source and exporter in
+        # create_player_concept.py. Do not overwrite it with the retired mesh.
     }
     collections = []
     for name, (_, builder) in packages.items():

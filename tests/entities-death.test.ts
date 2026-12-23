@@ -3,6 +3,31 @@ import * as THREE from 'three';
 import { Entities } from '../client/src/entities';
 
 describe('remote elimination presentation', () => {
+  it.each(['round', 'respawn'])('clears combat pulses and the previous pose after a %s reset', (kind) => {
+    const scene = new THREE.Scene();
+    const entities = new Entities(scene, new THREE.PerspectiveCamera(), 2);
+    entities.ensurePlayer('rival', 0);
+    entities.updatePlayer('rival', 0, 0, 0, 0, 0, true, 'rifle', false, true, true, false,
+      { speed: 1.8, grounded: true, reloading: true });
+    entities.update(1, 1);
+    entities.triggerPlayerFire('rival');
+    entities.triggerPlayerMelee('rival');
+    entities.flashPlayer('rival', false);
+    entities.update(1 / 60, 1);
+    expect(entities.characterReviewStats()[0].action).toBe('hit');
+    if (kind === 'round') entities.resetPlayerAnimations();
+    else entities.updatePlayer('rival', 0, 0, 0, 0, 0, false, 'rifle', false, false, false);
+    entities.updatePlayer('rival', 0, 0, 0, 0, 0, true, 'rifle', false, false, false, false,
+      { speed: 0, grounded: true, reloading: false });
+    for (let i = 0; i < 30; i++) {
+      entities.update(1 / 60, 2 + i / 60);
+      expect(entities.characterReviewStats()[0]).toMatchObject({ action: 'none', locomotion: 'idle' });
+      const rig = scene.children.find(child => child.type === 'Group')!;
+      expect(Math.abs(rig.rotation.x)).toBeLessThan(.01);
+    }
+    entities.dispose();
+  });
+
   it('shows remote names only while spectating and hides them for eliminated players', () => {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera();
@@ -35,11 +60,11 @@ describe('remote elimination presentation', () => {
     entities.update(1, 1);
 
     expect(rig.rotation.x).toBeCloseTo(-Math.PI / 2, 1);
-    expect(rig.position.y).toBeGreaterThan(0.15);
+    expect(rig.position.y).toBeGreaterThan(0.1);
     expect(rig.position.y).toBeLessThan(0.4);
     expect(weapon.position.x).toBeCloseTo(0, 2);
-    expect(armLeft.rotation.x).toBeGreaterThan(2);
-    expect(armRight.rotation.x).toBeGreaterThan(2);
+    expect(armLeft.rotation.x).toBeGreaterThan(1.1);
+    expect(armRight.rotation.x).toBeGreaterThan(1.1);
     entities.dispose();
   });
 
@@ -143,8 +168,12 @@ describe('remote elimination presentation', () => {
 
     entities.setVictoryDanceWeight(1);
     entities.update(0.22, 0.22);
-    expect(winner.position.y).toBeGreaterThan(2.05);
-    expect(Math.abs(winner.rotation.z)).toBeGreaterThan(0.03);
+    expect(winner.position.y).toBeCloseTo(2);
+    const rightArm = winner.getObjectByName('player_arm_r_pivot')!;
+    const armBeforeGesture = rightArm.rotation.z;
+    entities.update(1.5, 1.72);
+    expect(rightArm.rotation.z).toBeGreaterThan(armBeforeGesture + 0.5);
+    expect(winner.position.y).toBeCloseTo(2);
 
     entities.endVictoryCelebration();
     expect(scene.children).not.toContain(winner);

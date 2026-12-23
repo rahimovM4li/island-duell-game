@@ -1,0 +1,8765 @@
+{
+  "source": "C:\\Users\\braund\\IdeaProjects\\island-duell-game\\art\\source\\low-poly-soldiers-rigged-free\\unpacked\\freesoldierssketch\\ASketchfabScene\\FREEscene.blend",
+  "collections": [
+    {
+      "name": "automatic",
+      "objects": []
+    },
+    {
+      "name": "Barrett M82",
+      "objects": [
+        "Barrett M82"
+      ]
+    },
+    {
+      "name": "Character_01",
+      "objects": [
+        "Helmet_01.001",
+        "Hands_01.001",
+        "Legs_01.001",
+        "Torso_01.001",
+        "Boots_01.001",
+        "Beard_01.001",
+        "Head_01.001"
+      ]
+    },
+    {
+      "name": "Character_02",
+      "objects": [
+        "Boots_02",
+        "Torso_02",
+        "Legs_02",
+        "Beanie_02",
+        "Beard_02",
+        "Hands_02",
+        "Head_02"
+      ]
+    },
+    {
+      "name": "fn Scar",
+      "objects": [
+        "fn Scar.001"
+      ]
+    },
+    {
+      "name": "Mesh",
+      "objects": []
+    },
+    {
+      "name": "snipers",
+      "objects": []
+    },
+    {
+      "name": "Soldier",
+      "objects": [
+        "Armature",
+        "Armature.001"
+      ]
+    },
+    {
+      "name": "weapons",
+      "objects": []
+    },
+    {
+      "name": "WGTs",
+      "objects": [
+        "Root",
+        "Knee/elbow",
+        "Fingers/extra",
+        "Neck",
+        "Head.001",
+        "FK-arms",
+        "Tweakers + hips + neck",
+        "Properties"
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "name": "Armature",
+      "type": "ARMATURE",
+      "parent": null,
+      "collections": [
+        "Soldier"
+      ],
+      "location": [
+        0.4587,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.9235,
+        1.432,
+        2.3347
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "deform": false,
+          "head": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "tail": [
+            0.0,
+            0.6917,
+            0.0
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-pelvis",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            0.0631,
+            0.8587
+          ],
+          "tail": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-spine",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-Chest",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "tail": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-neck",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-head",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.7778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shoulder.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-arm.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-lowerarm.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-hand.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger01.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger02.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger03.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger04.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger05.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger06.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger07.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger08.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger09.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger010.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger011.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger012.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger013.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger014.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger015.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-leg.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1075,
+            -0.0044,
+            1.0109
+          ],
+          "tail": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shin-L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-foot.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-toes.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-torso",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            0.4511,
+            1.0473
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-hips",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0115
+          ],
+          "tail": [
+            0.0,
+            0.1212,
+            1.0115
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-pelvis",
+          "parent": "ctrl-hips",
+          "deform": false,
+          "head": [
+            0.0,
+            0.0631,
+            0.8587
+          ],
+          "tail": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-leg.L",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-shin-L",
+          "parent": "TGT-leg.L",
+          "deform": false,
+          "head": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-leg.L",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-shin-L",
+          "parent": "MCH-ik-leg.L",
+          "deform": false,
+          "head": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-leg.R",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            -0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-shin-R",
+          "parent": "TGT-leg.R",
+          "deform": false,
+          "head": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-leg.R",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            -0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-shin-R",
+          "parent": "MCH-ik-leg.R",
+          "deform": false,
+          "head": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-spine-tweak",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-chest-tweak",
+          "parent": "ctrl-spine-tweak",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "tail": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-shoulder.L",
+          "parent": "ctrl-chest-tweak",
+          "deform": false,
+          "head": [
+            0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-arm.L",
+          "parent": "CTRL-shoulder.L",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-lowerarm.L",
+          "parent": "TGT-arm.L",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-hand.L",
+          "parent": "TGT-lowerarm.L",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger01.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger02.L",
+          "parent": "CTRL-finger01.L",
+          "deform": false,
+          "head": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger03.L",
+          "parent": "CTRL-finger02.L",
+          "deform": false,
+          "head": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger04.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger05.L",
+          "parent": "CTRL-finger04.L",
+          "deform": false,
+          "head": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger06.L",
+          "parent": "CTRL-finger05.L",
+          "deform": false,
+          "head": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger07.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger08.L",
+          "parent": "CTRL-finger07.L",
+          "deform": false,
+          "head": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger09.L",
+          "parent": "CTRL-finger08.L",
+          "deform": false,
+          "head": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger010.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger011.L",
+          "parent": "CTRL-finger010.L",
+          "deform": false,
+          "head": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger012.L",
+          "parent": "CTRL-finger011.L",
+          "deform": false,
+          "head": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger013.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger014.L",
+          "parent": "CTRL-finger013.L",
+          "deform": false,
+          "head": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger015.L",
+          "parent": "CTRL-finger014.L",
+          "deform": false,
+          "head": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-arm.L",
+          "parent": "CTRL-shoulder.L",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-lowerarm.L",
+          "parent": "MCH-IK-arm.L",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.L",
+          "parent": "CTRL-shoulder.L",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.1634,
+            0.1563,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-shoulder.R",
+          "parent": "ctrl-chest-tweak",
+          "deform": false,
+          "head": [
+            -0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-arm.R",
+          "parent": "CTRL-shoulder.R",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-lowerarm.R",
+          "parent": "TGT-arm.R",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-hand.R",
+          "parent": "TGT-lowerarm.R",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger01.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger02.R",
+          "parent": "CTRL-finger01.R",
+          "deform": false,
+          "head": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger03.R",
+          "parent": "CTRL-finger02.R",
+          "deform": false,
+          "head": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            -0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger04.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger05.R",
+          "parent": "CTRL-finger04.R",
+          "deform": false,
+          "head": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger06.R",
+          "parent": "CTRL-finger05.R",
+          "deform": false,
+          "head": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            -0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger07.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger08.R",
+          "parent": "CTRL-finger07.R",
+          "deform": false,
+          "head": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger09.R",
+          "parent": "CTRL-finger08.R",
+          "deform": false,
+          "head": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            -0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger010.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger011.R",
+          "parent": "CTRL-finger010.R",
+          "deform": false,
+          "head": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger012.R",
+          "parent": "CTRL-finger011.R",
+          "deform": false,
+          "head": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            -0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger013.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger014.R",
+          "parent": "CTRL-finger013.R",
+          "deform": false,
+          "head": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger015.R",
+          "parent": "CTRL-finger014.R",
+          "deform": false,
+          "head": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            -0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-arm.R",
+          "parent": "CTRL-shoulder.R",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-lowerarm.R",
+          "parent": "MCH-IK-arm.R",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.R",
+          "parent": "CTRL-shoulder.R",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.1634,
+            0.1563,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-neck-rot",
+          "parent": "ctrl-chest-tweak",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            0.1338,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-chest",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-Ik-arm-POLE.L",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.4416,
+            1.3062
+          ],
+          "tail": [
+            0.4049,
+            0.5691,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.L.001",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.1634,
+            0.0897,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-arm.L",
+          "parent": "MCH-ARM-FOLLOW.L.001",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-lowerarm.L",
+          "parent": "CTRL-FK-arm.L",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-hand.L",
+          "parent": "CTRL-FK-lowerarm.L",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-Ik-arm-POLE.R",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.4416,
+            1.3062
+          ],
+          "tail": [
+            -0.4049,
+            0.5691,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.R.001",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.1634,
+            0.0897,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-arm.R",
+          "parent": "MCH-ARM-FOLLOW.R.001",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-lowerarm.R",
+          "parent": "CTRL-FK-arm.R",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-hand.R",
+          "parent": "CTRL-FK-lowerarm.R",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mch-ak-hold.r",
+          "parent": "CTRL-FK-hand.R",
+          "deform": false,
+          "head": [
+            -0.6558,
+            -0.1005,
+            1.1417
+          ],
+          "tail": [
+            -0.6405,
+            -0.1689,
+            1.1466
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.R.001",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.6683,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.R",
+          "parent": "CTRL-IK-hand.R.001",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.6498,
+            -0.1231,
+            1.195
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-neck-int-rot",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            0.0771,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-neck",
+          "parent": "MCH-neck-int-rot",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-head-rot",
+          "parent": "CTRL-neck",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            0.1171,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-head-int-rot",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            0.066,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-head",
+          "parent": "MCH-head-int-rot",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.7778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-hand-INT-HANDLOCK.L",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.65,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.L.001",
+          "parent": "MCH-IK-hand-INT-HANDLOCK.L",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.6683,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.L",
+          "parent": "CTRL-IK-hand.L.001",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.6498,
+            -0.1231,
+            1.195
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Properties",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            2.1617
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            2.3564
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-foot.L",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-toes.L",
+          "parent": "TGT-foot.L",
+          "deform": false,
+          "head": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-leg.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1075,
+            -0.0044,
+            1.0109
+          ],
+          "tail": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shin-R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-foot.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-toes.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            -0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-foot.R",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-toes.R",
+          "parent": "TGT-foot.R",
+          "deform": false,
+          "head": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            -0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shoulder.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-arm.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-lowerarm.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-hand.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger01.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger02.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger03.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            -0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger04.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger05.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger06.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            -0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger07.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger08.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger09.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            -0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger010.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger011.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger012.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            -0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger013.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger014.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger015.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            -0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.L.001",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.0969,
+            0.0908,
+            0.0022
+          ],
+          "tail": [
+            0.0969,
+            -0.0494,
+            0.0022
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.L",
+          "parent": "CTRL-ik-foot.L.001",
+          "deform": false,
+          "head": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            0.109,
+            -0.0218,
+            0.0506
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-POLE-LEG.L",
+          "parent": "CTRL-ik-foot.L",
+          "deform": false,
+          "head": [
+            0.1084,
+            -1.0513,
+            0.5109
+          ],
+          "tail": [
+            0.1084,
+            -0.916,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.R.001",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            -0.0969,
+            0.0908,
+            0.0022
+          ],
+          "tail": [
+            -0.0969,
+            -0.0494,
+            0.0022
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.R",
+          "parent": "CTRL-ik-foot.R.001",
+          "deform": false,
+          "head": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            -0.109,
+            -0.0218,
+            0.0506
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-POLE-LEG.R",
+          "parent": "CTRL-ik-foot.R",
+          "deform": false,
+          "head": [
+            -0.1084,
+            -1.0513,
+            0.5109
+          ],
+          "tail": [
+            -0.1084,
+            -0.916,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mch-Barret-lock",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            1.2982,
+            0.1699,
+            1.0701
+          ],
+          "tail": [
+            1.3337,
+            0.1699,
+            1.1315
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Barret-handle",
+          "parent": "mch-Barret-lock",
+          "deform": true,
+          "head": [
+            1.2982,
+            0.1699,
+            1.0701
+          ],
+          "tail": [
+            1.35,
+            0.1699,
+            1.1598
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "trigger-barett",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.3995,
+            0.1699,
+            1.1787
+          ],
+          "tail": [
+            1.4067,
+            0.1699,
+            1.1444
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mag-release",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.4581,
+            0.1699,
+            1.162
+          ],
+          "tail": [
+            1.4475,
+            0.1699,
+            1.1383
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mag-barett",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.5231,
+            0.1699,
+            1.1604
+          ],
+          "tail": [
+            1.5263,
+            0.1699,
+            1.1027
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "barett-handle02",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.7858,
+            0.1699,
+            1.2342
+          ],
+          "tail": [
+            1.9351,
+            0.1699,
+            1.2329
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "pull-barett",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.6013,
+            0.1326,
+            1.2363
+          ],
+          "tail": [
+            1.6016,
+            0.1326,
+            1.272
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mch-scar-lock",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            1.3043,
+            0.2534,
+            1.8351
+          ],
+          "tail": [
+            1.3389,
+            0.2534,
+            1.8922
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-handle",
+          "parent": "mch-scar-lock",
+          "deform": true,
+          "head": [
+            1.3043,
+            0.2534,
+            1.8351
+          ],
+          "tail": [
+            1.3507,
+            0.2534,
+            1.9116
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-trigger",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.3928,
+            0.2534,
+            1.9341
+          ],
+          "tail": [
+            1.3987,
+            0.2534,
+            1.8984
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-mag",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.4752,
+            0.2534,
+            1.8934
+          ],
+          "tail": [
+            1.4744,
+            0.2534,
+            1.8226
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-handle02",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.5888,
+            0.2534,
+            1.9889
+          ],
+          "tail": [
+            1.6938,
+            0.2534,
+            1.9881
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-pull",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.5758,
+            0.2769,
+            1.9968
+          ],
+          "tail": [
+            1.5762,
+            0.2769,
+            2.0311
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "actions": [
+        "00-aaa1",
+        "00-aaa2"
+      ]
+    },
+    {
+      "name": "Armature.001",
+      "type": "ARMATURE",
+      "parent": null,
+      "collections": [
+        "Soldier"
+      ],
+      "location": [
+        -0.5383,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.7686,
+        1.4551,
+        2.3347
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "deform": false,
+          "head": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "tail": [
+            0.0,
+            0.6917,
+            0.0
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-pelvis",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            0.0631,
+            0.8587
+          ],
+          "tail": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-spine",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-Chest",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "tail": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-neck",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-head",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.7778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shoulder.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-arm.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-lowerarm.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-hand.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger01.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger02.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger03.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger04.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger05.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger06.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger07.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger08.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger09.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger010.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger011.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger012.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger013.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger014.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger015.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-leg.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1075,
+            -0.0044,
+            1.0109
+          ],
+          "tail": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shin-L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-foot.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-toes.L",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-torso",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            0.4511,
+            1.0473
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-hips",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0115
+          ],
+          "tail": [
+            0.0,
+            0.1212,
+            1.0115
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-pelvis",
+          "parent": "ctrl-hips",
+          "deform": false,
+          "head": [
+            0.0,
+            0.0631,
+            0.8587
+          ],
+          "tail": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-leg.L",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-shin-L",
+          "parent": "TGT-leg.L",
+          "deform": false,
+          "head": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-leg.L",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-shin-L",
+          "parent": "MCH-ik-leg.L",
+          "deform": false,
+          "head": [
+            0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-leg.R",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            -0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-shin-R",
+          "parent": "TGT-leg.R",
+          "deform": false,
+          "head": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-leg.R",
+          "parent": "TGT-pelvis",
+          "deform": false,
+          "head": [
+            -0.1075,
+            0.0151,
+            1.0109
+          ],
+          "tail": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ik-shin-R",
+          "parent": "MCH-ik-leg.R",
+          "deform": false,
+          "head": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-spine-tweak",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-chest-tweak",
+          "parent": "ctrl-spine-tweak",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0591,
+            1.2909
+          ],
+          "tail": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-shoulder.L",
+          "parent": "ctrl-chest-tweak",
+          "deform": false,
+          "head": [
+            0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-arm.L",
+          "parent": "CTRL-shoulder.L",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-lowerarm.L",
+          "parent": "TGT-arm.L",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-hand.L",
+          "parent": "TGT-lowerarm.L",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger01.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger02.L",
+          "parent": "CTRL-finger01.L",
+          "deform": false,
+          "head": [
+            0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger03.L",
+          "parent": "CTRL-finger02.L",
+          "deform": false,
+          "head": [
+            0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger04.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger05.L",
+          "parent": "CTRL-finger04.L",
+          "deform": false,
+          "head": [
+            0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger06.L",
+          "parent": "CTRL-finger05.L",
+          "deform": false,
+          "head": [
+            0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger07.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger08.L",
+          "parent": "CTRL-finger07.L",
+          "deform": false,
+          "head": [
+            0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger09.L",
+          "parent": "CTRL-finger08.L",
+          "deform": false,
+          "head": [
+            0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger010.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger011.L",
+          "parent": "CTRL-finger010.L",
+          "deform": false,
+          "head": [
+            0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger012.L",
+          "parent": "CTRL-finger011.L",
+          "deform": false,
+          "head": [
+            0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger013.L",
+          "parent": "TGT-hand.L",
+          "deform": false,
+          "head": [
+            0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger014.L",
+          "parent": "CTRL-finger013.L",
+          "deform": false,
+          "head": [
+            0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger015.L",
+          "parent": "CTRL-finger014.L",
+          "deform": false,
+          "head": [
+            0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-arm.L",
+          "parent": "CTRL-shoulder.L",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-lowerarm.L",
+          "parent": "MCH-IK-arm.L",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.L",
+          "parent": "CTRL-shoulder.L",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.1634,
+            0.1563,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-shoulder.R",
+          "parent": "ctrl-chest-tweak",
+          "deform": false,
+          "head": [
+            -0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-arm.R",
+          "parent": "CTRL-shoulder.R",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-lowerarm.R",
+          "parent": "TGT-arm.R",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-hand.R",
+          "parent": "TGT-lowerarm.R",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger01.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger02.R",
+          "parent": "CTRL-finger01.R",
+          "deform": false,
+          "head": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger03.R",
+          "parent": "CTRL-finger02.R",
+          "deform": false,
+          "head": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            -0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger04.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger05.R",
+          "parent": "CTRL-finger04.R",
+          "deform": false,
+          "head": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger06.R",
+          "parent": "CTRL-finger05.R",
+          "deform": false,
+          "head": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            -0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger07.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger08.R",
+          "parent": "CTRL-finger07.R",
+          "deform": false,
+          "head": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger09.R",
+          "parent": "CTRL-finger08.R",
+          "deform": false,
+          "head": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            -0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger010.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger011.R",
+          "parent": "CTRL-finger010.R",
+          "deform": false,
+          "head": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger012.R",
+          "parent": "CTRL-finger011.R",
+          "deform": false,
+          "head": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            -0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger013.R",
+          "parent": "TGT-hand.R",
+          "deform": false,
+          "head": [
+            -0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger014.R",
+          "parent": "CTRL-finger013.R",
+          "deform": false,
+          "head": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-finger015.R",
+          "parent": "CTRL-finger014.R",
+          "deform": false,
+          "head": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            -0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-arm.R",
+          "parent": "CTRL-shoulder.R",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-lowerarm.R",
+          "parent": "MCH-IK-arm.R",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.R",
+          "parent": "CTRL-shoulder.R",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.1634,
+            0.1563,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-neck-rot",
+          "parent": "ctrl-chest-tweak",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            0.1338,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "ctrl-chest",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0483,
+            1.0473
+          ],
+          "tail": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-Ik-arm-POLE.L",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.4416,
+            1.3062
+          ],
+          "tail": [
+            0.4049,
+            0.5691,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.L.001",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.1634,
+            0.0897,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-arm.L",
+          "parent": "MCH-ARM-FOLLOW.L.001",
+          "deform": false,
+          "head": [
+            0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-lowerarm.L",
+          "parent": "CTRL-FK-arm.L",
+          "deform": false,
+          "head": [
+            0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-hand.L",
+          "parent": "CTRL-FK-lowerarm.L",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-Ik-arm-POLE.R",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.4416,
+            1.3062
+          ],
+          "tail": [
+            -0.4049,
+            0.5691,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-ARM-FOLLOW.R.001",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.1634,
+            0.0897,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-arm.R",
+          "parent": "MCH-ARM-FOLLOW.R.001",
+          "deform": false,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-lowerarm.R",
+          "parent": "CTRL-FK-arm.R",
+          "deform": false,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-FK-hand.R",
+          "parent": "CTRL-FK-lowerarm.R",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mch-ak-hold.r",
+          "parent": "CTRL-FK-hand.R",
+          "deform": false,
+          "head": [
+            -0.6558,
+            -0.1005,
+            1.1417
+          ],
+          "tail": [
+            -0.6405,
+            -0.1689,
+            1.1466
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.R.001",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.6683,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.R",
+          "parent": "CTRL-IK-hand.R.001",
+          "deform": false,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.6498,
+            -0.1231,
+            1.195
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-neck-int-rot",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            0.0771,
+            1.5088
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-neck",
+          "parent": "MCH-neck-int-rot",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0035,
+            1.5088
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-head-rot",
+          "parent": "CTRL-neck",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            0.1171,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-head-int-rot",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            0.066,
+            1.583
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-head",
+          "parent": "MCH-head-int-rot",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            1.583
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            1.7778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "MCH-IK-hand-INT-HANDLOCK.L",
+          "parent": "ctrl-torso",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.65,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.L.001",
+          "parent": "MCH-IK-hand-INT-HANDLOCK.L",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.6683,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-IK-hand.L",
+          "parent": "CTRL-IK-hand.L.001",
+          "deform": false,
+          "head": [
+            0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            0.6498,
+            -0.1231,
+            1.195
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Properties",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.0,
+            -0.0205,
+            2.1617
+          ],
+          "tail": [
+            0.0,
+            -0.0205,
+            2.3564
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-foot.L",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-toes.L",
+          "parent": "TGT-foot.L",
+          "deform": false,
+          "head": [
+            0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-leg.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1075,
+            -0.0044,
+            1.0109
+          ],
+          "tail": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shin-R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1084,
+            -0.0235,
+            0.5109
+          ],
+          "tail": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-foot.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-toes.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            -0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "TGT-foot.R",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-toes.R",
+          "parent": "TGT-foot.R",
+          "deform": false,
+          "head": [
+            -0.1088,
+            -0.0673,
+            0.0231
+          ],
+          "tail": [
+            -0.1088,
+            -0.1384,
+            0.0231
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-shoulder.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.0422,
+            -0.0035,
+            1.5014
+          ],
+          "tail": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-arm.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.1634,
+            0.0122,
+            1.4449
+          ],
+          "tail": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-lowerarm.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.4049,
+            0.0077,
+            1.3062
+          ],
+          "tail": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-hand.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6097,
+            -0.1019,
+            1.2132
+          ],
+          "tail": [
+            -0.668,
+            -0.1327,
+            1.1867
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger01.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6896,
+            -0.0973,
+            1.1796
+          ],
+          "tail": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger02.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7147,
+            -0.1071,
+            1.1653
+          ],
+          "tail": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger03.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7321,
+            -0.114,
+            1.1476
+          ],
+          "tail": [
+            -0.7464,
+            -0.12,
+            1.1302
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger04.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.689,
+            -0.119,
+            1.1892
+          ],
+          "tail": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger05.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7144,
+            -0.1297,
+            1.1726
+          ],
+          "tail": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger06.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7334,
+            -0.1381,
+            1.1528
+          ],
+          "tail": [
+            -0.7515,
+            -0.1462,
+            1.1326
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger07.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6797,
+            -0.1397,
+            1.1932
+          ],
+          "tail": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger08.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.709,
+            -0.1559,
+            1.1778
+          ],
+          "tail": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger09.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7306,
+            -0.1686,
+            1.1591
+          ],
+          "tail": [
+            -0.7465,
+            -0.1798,
+            1.1371
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger010.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6674,
+            -0.16,
+            1.1976
+          ],
+          "tail": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger011.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7006,
+            -0.179,
+            1.1811
+          ],
+          "tail": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger012.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.7201,
+            -0.1932,
+            1.162
+          ],
+          "tail": [
+            -0.7325,
+            -0.2026,
+            1.1403
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger013.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6103,
+            -0.1434,
+            1.2049
+          ],
+          "tail": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger014.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6162,
+            -0.1741,
+            1.1965
+          ],
+          "tail": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "DEF-finger015.R",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            -0.6335,
+            -0.1962,
+            1.1846
+          ],
+          "tail": [
+            -0.6551,
+            -0.2145,
+            1.1667
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.L.001",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            0.0969,
+            0.0908,
+            0.0022
+          ],
+          "tail": [
+            0.0969,
+            -0.0494,
+            0.0022
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.L",
+          "parent": "CTRL-ik-foot.L.001",
+          "deform": false,
+          "head": [
+            0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            0.109,
+            -0.0218,
+            0.0506
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-POLE-LEG.L",
+          "parent": "CTRL-ik-foot.L",
+          "deform": false,
+          "head": [
+            0.1084,
+            -1.0513,
+            0.5109
+          ],
+          "tail": [
+            0.1084,
+            -0.916,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.R.001",
+          "parent": "root",
+          "deform": false,
+          "head": [
+            -0.0969,
+            0.0908,
+            0.0022
+          ],
+          "tail": [
+            -0.0969,
+            -0.0494,
+            0.0022
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-ik-foot.R",
+          "parent": "CTRL-ik-foot.R.001",
+          "deform": false,
+          "head": [
+            -0.1093,
+            0.0502,
+            0.0942
+          ],
+          "tail": [
+            -0.109,
+            -0.0218,
+            0.0506
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "CTRL-POLE-LEG.R",
+          "parent": "CTRL-ik-foot.R",
+          "deform": false,
+          "head": [
+            -0.1084,
+            -1.0513,
+            0.5109
+          ],
+          "tail": [
+            -0.1084,
+            -0.916,
+            0.5109
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mch-Barret-lock",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            1.2982,
+            0.1699,
+            1.0701
+          ],
+          "tail": [
+            1.3337,
+            0.1699,
+            1.1315
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Barret-handle",
+          "parent": "mch-Barret-lock",
+          "deform": true,
+          "head": [
+            1.2982,
+            0.1699,
+            1.0701
+          ],
+          "tail": [
+            1.35,
+            0.1699,
+            1.1598
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "trigger-barett",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.3995,
+            0.1699,
+            1.1787
+          ],
+          "tail": [
+            1.4067,
+            0.1699,
+            1.1444
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mag-release",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.4581,
+            0.1699,
+            1.162
+          ],
+          "tail": [
+            1.4475,
+            0.1699,
+            1.1383
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mag-barett",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.5231,
+            0.1699,
+            1.1604
+          ],
+          "tail": [
+            1.5263,
+            0.1699,
+            1.1027
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "barett-handle02",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.7858,
+            0.1699,
+            1.2342
+          ],
+          "tail": [
+            1.9351,
+            0.1699,
+            1.2329
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "pull-barett",
+          "parent": "Barret-handle",
+          "deform": true,
+          "head": [
+            1.6013,
+            0.1326,
+            1.2363
+          ],
+          "tail": [
+            1.6016,
+            0.1326,
+            1.272
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "mch-scar-lock",
+          "parent": "root",
+          "deform": true,
+          "head": [
+            1.3043,
+            0.2534,
+            1.8351
+          ],
+          "tail": [
+            1.3389,
+            0.2534,
+            1.8922
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-handle",
+          "parent": "mch-scar-lock",
+          "deform": true,
+          "head": [
+            1.3043,
+            0.2534,
+            1.8351
+          ],
+          "tail": [
+            1.3507,
+            0.2534,
+            1.9116
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-trigger",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.3928,
+            0.2534,
+            1.9341
+          ],
+          "tail": [
+            1.3987,
+            0.2534,
+            1.8984
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-mag",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.4752,
+            0.2534,
+            1.8934
+          ],
+          "tail": [
+            1.4744,
+            0.2534,
+            1.8226
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-handle02",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.5888,
+            0.2534,
+            1.9889
+          ],
+          "tail": [
+            1.6938,
+            0.2534,
+            1.9881
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "scar-pull",
+          "parent": "scar-handle",
+          "deform": true,
+          "head": [
+            1.5758,
+            0.2769,
+            1.9968
+          ],
+          "tail": [
+            1.5762,
+            0.2769,
+            2.0311
+          ],
+          "pose_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "actions": [
+        "00-aaa1",
+        "00-aaa2"
+      ]
+    },
+    {
+      "name": "Barrett M82",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Barrett M82"
+      ],
+      "location": [
+        1.3526,
+        0.1683,
+        1.1508
+      ],
+      "dimensions": [
+        1.4434,
+        0.4631,
+        0.6303
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 5872,
+      "vertices": 3242,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-pelvis",
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-leg.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-leg.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "mch-rudnik-lock",
+        "rudnik",
+        "triger",
+        "firerate",
+        "pull",
+        "handle",
+        "mag-constrained",
+        "mag",
+        "Barret-handle",
+        "pull-barett",
+        "trigger-barett",
+        "mag-release",
+        "mag-barett"
+      ],
+      "weighted_groups": {
+        "Barret-handle": 3083,
+        "mag-release": 8,
+        "mag-barett": 67,
+        "trigger-barett": 20,
+        "pull-barett": 64
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Beanie_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.2636,
+        0.3382,
+        0.2923
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 2804,
+      "vertices": 1436,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-head": 1436,
+        "DEF-neck": 22
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Beard_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.1503,
+        0.0993,
+        0.1171
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 184,
+      "vertices": 114,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-neck": 97,
+        "DEF-head": 114,
+        "DEF-shoulder.L": 9,
+        "DEF-Chest": 6,
+        "DEF-shoulder.R": 9
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Beard_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.0977,
+        0.0835,
+        0.0655
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 136,
+      "vertices": 86,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-neck": 69,
+        "DEF-head": 86,
+        "DEF-shoulder.L": 4,
+        "DEF-Chest": 6,
+        "DEF-shoulder.R": 4
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Boots_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        -0.1617,
+        0.0
+      ],
+      "dimensions": [
+        0.4379,
+        0.2122,
+        0.2757
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 2148,
+      "vertices": 1266,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-pelvis",
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-leg.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-leg.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "mch-rudnik-lock",
+        "rudnik",
+        "triger",
+        "firerate",
+        "pull",
+        "handle",
+        "mag-constrained",
+        "mag"
+      ],
+      "weighted_groups": {
+        "DEF-foot.L": 478,
+        "DEF-shin-L": 528,
+        "DEF-toes.L": 155,
+        "DEF-foot.R": 478,
+        "DEF-shin-R": 528,
+        "DEF-toes.R": 155
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Boots_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        -0.1617,
+        0.0
+      ],
+      "dimensions": [
+        0.4471,
+        0.2183,
+        0.2806
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 2220,
+      "vertices": 1302,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-pelvis",
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-leg.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-leg.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "mch-rudnik-lock",
+        "rudnik",
+        "triger",
+        "firerate",
+        "pull",
+        "handle",
+        "mag-constrained",
+        "mag"
+      ],
+      "weighted_groups": {
+        "DEF-foot.L": 506,
+        "DEF-shin-L": 548,
+        "DEF-toes.L": 155,
+        "DEF-foot.R": 506,
+        "DEF-shin-R": 548,
+        "DEF-toes.R": 155
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Fingers/extra",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.323,
+        1.0,
+        0.0
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 4,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "FK-arms",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.2064,
+        1.0,
+        0.2064
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 34,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "fn Scar.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "fn Scar"
+      ],
+      "location": [
+        1.3417,
+        0.2534,
+        1.9051
+      ],
+      "dimensions": [
+        0.9069,
+        0.1928,
+        0.4382
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 6194,
+      "vertices": 3669,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-pelvis",
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-leg.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-leg.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "mch-rudnik-lock",
+        "rudnik",
+        "triger",
+        "firerate",
+        "pull",
+        "handle",
+        "mag-constrained",
+        "mag",
+        "scar-handle",
+        "scar-trigger",
+        "scar-mag",
+        "scar-pull"
+      ],
+      "weighted_groups": {
+        "scar-handle": 3292,
+        "scar-mag": 233,
+        "scar-trigger": 48,
+        "scar-pull": 96
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Hands_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.4973,
+        0.2266,
+        0.1783
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 706,
+      "vertices": 362,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-lowerarm.L": 29,
+        "DEF-hand.L": 73,
+        "DEF-finger04.L": 62,
+        "DEF-finger07.L": 39,
+        "DEF-finger010.L": 31,
+        "DEF-finger013.L": 33,
+        "DEF-finger01.L": 44,
+        "DEF-finger014.L": 23,
+        "DEF-leg.L": 2,
+        "DEF-leg.R": 2,
+        "DEF-finger015.L": 20,
+        "DEF-finger011.L": 26,
+        "DEF-finger08.L": 24,
+        "DEF-finger05.L": 26,
+        "DEF-finger02.L": 26,
+        "DEF-finger012.L": 13,
+        "DEF-finger09.L": 14,
+        "DEF-finger06.L": 12,
+        "DEF-finger03.L": 12,
+        "DEF-lowerarm.R": 29,
+        "DEF-hand.R": 73,
+        "DEF-finger04.R": 62,
+        "DEF-finger07.R": 39,
+        "DEF-finger010.R": 31,
+        "DEF-finger013.R": 33,
+        "DEF-finger01.R": 44,
+        "DEF-finger014.R": 23,
+        "DEF-finger015.R": 20,
+        "DEF-finger011.R": 26,
+        "DEF-finger08.R": 24,
+        "DEF-finger05.R": 26,
+        "DEF-finger02.R": 26,
+        "DEF-finger012.R": 13,
+        "DEF-finger09.R": 14,
+        "DEF-finger06.R": 12,
+        "DEF-finger03.R": 12
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Hands_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.5813,
+        0.2682,
+        0.2257
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 546,
+      "vertices": 282,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-lowerarm.L": 29,
+        "DEF-finger013.L": 23,
+        "DEF-hand.L": 43,
+        "DEF-finger04.L": 26,
+        "DEF-finger07.L": 19,
+        "DEF-finger010.L": 17,
+        "DEF-finger01.L": 25,
+        "DEF-finger014.L": 15,
+        "DEF-leg.L": 2,
+        "DEF-leg.R": 2,
+        "DEF-finger015.L": 12,
+        "DEF-finger011.L": 18,
+        "DEF-finger08.L": 16,
+        "DEF-finger05.L": 18,
+        "DEF-finger02.L": 18,
+        "DEF-finger012.L": 13,
+        "DEF-finger09.L": 14,
+        "DEF-finger06.L": 12,
+        "DEF-finger03.L": 12,
+        "DEF-lowerarm.R": 29,
+        "DEF-finger013.R": 23,
+        "DEF-hand.R": 43,
+        "DEF-finger04.R": 26,
+        "DEF-finger07.R": 19,
+        "DEF-finger010.R": 17,
+        "DEF-finger01.R": 25,
+        "DEF-finger014.R": 15,
+        "DEF-finger015.R": 12,
+        "DEF-finger011.R": 18,
+        "DEF-finger08.R": 16,
+        "DEF-finger05.R": 18,
+        "DEF-finger02.R": 18,
+        "DEF-finger012.R": 13,
+        "DEF-finger09.R": 14,
+        "DEF-finger06.R": 12,
+        "DEF-finger03.R": 12
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Head.001",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.9129,
+        1.0,
+        0.6706
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 8,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "Head_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.1721,
+        0.2245,
+        0.2748
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 786,
+      "vertices": 405,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-Chest": 26,
+        "DEF-neck": 352,
+        "DEF-head": 405,
+        "DEF-shoulder.L": 31,
+        "DEF-shoulder.R": 31
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Head_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.1721,
+        0.2245,
+        0.2748
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 786,
+      "vertices": 405,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-Chest": 26,
+        "DEF-neck": 352,
+        "DEF-head": 405,
+        "DEF-shoulder.L": 31,
+        "DEF-shoulder.R": 31
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Helmet_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.1947,
+        0.2362,
+        0.2451
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 582,
+      "vertices": 305,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis",
+        "mch-rudnik-lock",
+        "rudnik",
+        "triger",
+        "firerate",
+        "pull",
+        "mag",
+        "handle",
+        "mag-constrained"
+      ],
+      "weighted_groups": {
+        "DEF-head": 305
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Knee/elbow",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.5662,
+        0.5662,
+        0.5662
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 96,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "Legs_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.4465,
+        0.257,
+        0.8488
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 1122,
+      "vertices": 578,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-spine": 316,
+        "DEF-shin-L": 321,
+        "DEF-shin-R": 321,
+        "DEF-pelvis": 267,
+        "DEF-leg.L": 226,
+        "DEF-leg.R": 231,
+        "DEF-foot.L": 26,
+        "DEF-foot.R": 26
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Legs_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.4285,
+        0.2676,
+        0.8587
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 1054,
+      "vertices": 545,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-spine": 315,
+        "DEF-shin-L": 302,
+        "DEF-shin-R": 304,
+        "DEF-pelvis": 236,
+        "DEF-leg.L": 175,
+        "DEF-leg.R": 228,
+        "DEF-foot.L": 26,
+        "DEF-foot.R": 26
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Neck",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.8948,
+        0.8948,
+        0.0
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 32,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "Properties",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.398,
+        0.9992,
+        0.0
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 10,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "Root",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        2.9913,
+        2.9913,
+        0.0
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 48,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    },
+    {
+      "name": "Torso_01.001",
+      "type": "MESH",
+      "parent": "Armature.001",
+      "collections": [
+        "Character_01"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.5672,
+        0.4703,
+        0.6309
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 6862,
+      "vertices": 3725,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature.001",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-spine": 2206,
+        "DEF-Chest": 1152,
+        "DEF-shoulder.L": 932,
+        "DEF-arm.L": 612,
+        "DEF-arm.R": 296,
+        "DEF-shoulder.R": 276,
+        "DEF-neck": 190,
+        "DEF-pelvis": 1322,
+        "DEF-head": 221,
+        "DEF-lowerarm.L": 142,
+        "DEF-hand.L": 102,
+        "DEF-shin-L": 24,
+        "DEF-shin-R": 24,
+        "DEF-leg.L": 13,
+        "DEF-leg.R": 13,
+        "DEF-finger013.L": 12,
+        "DEF-lowerarm.R": 142,
+        "DEF-hand.R": 110,
+        "DEF-finger013.R": 12
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE",
+        "NODES"
+      ]
+    },
+    {
+      "name": "Torso_02",
+      "type": "MESH",
+      "parent": "Armature",
+      "collections": [
+        "Character_02"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.6396,
+        0.4763,
+        0.6095
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 4327,
+      "vertices": 2671,
+      "materials": [
+        "testis"
+      ],
+      "armature": "Armature",
+      "vertex_groups": [
+        "DEF-spine",
+        "DEF-Chest",
+        "DEF-neck",
+        "DEF-head",
+        "DEF-shoulder.L",
+        "DEF-arm.L",
+        "DEF-lowerarm.L",
+        "DEF-hand.L",
+        "DEF-finger01.L",
+        "DEF-finger02.L",
+        "DEF-finger03.L",
+        "DEF-finger04.L",
+        "DEF-finger05.L",
+        "DEF-finger06.L",
+        "DEF-finger07.L",
+        "DEF-finger08.L",
+        "DEF-finger09.L",
+        "DEF-finger010.L",
+        "DEF-finger011.L",
+        "DEF-finger012.L",
+        "DEF-finger013.L",
+        "DEF-finger014.L",
+        "DEF-finger015.L",
+        "DEF-shin-L",
+        "DEF-foot.L",
+        "DEF-toes.L",
+        "DEF-shoulder.R",
+        "DEF-arm.R",
+        "DEF-lowerarm.R",
+        "DEF-hand.R",
+        "DEF-finger01.R",
+        "DEF-finger02.R",
+        "DEF-finger03.R",
+        "DEF-finger04.R",
+        "DEF-finger05.R",
+        "DEF-finger06.R",
+        "DEF-finger07.R",
+        "DEF-finger08.R",
+        "DEF-finger09.R",
+        "DEF-finger010.R",
+        "DEF-finger011.R",
+        "DEF-finger012.R",
+        "DEF-finger013.R",
+        "DEF-finger014.R",
+        "DEF-finger015.R",
+        "DEF-shin-R",
+        "DEF-foot.R",
+        "DEF-toes.R",
+        "DEF-leg.L",
+        "DEF-leg.R",
+        "DEF-pelvis",
+        "TGT-leg.R",
+        "TGT-leg.L",
+        "ctrl-spine-tweak",
+        "CTRL-head",
+        "TGT-shin-L",
+        "TGT-shin-R",
+        "TGT-arm.L",
+        "TGT-arm.R",
+        "TGT-lowerarm.L",
+        "TGT-lowerarm.R",
+        "TGT-hand.L",
+        "TGT-hand.R",
+        "CTRL-finger013.L",
+        "CTRL-finger013.R",
+        "CTRL-finger06.L",
+        "CTRL-finger06.R",
+        "CTRL-finger03.L",
+        "CTRL-finger03.R",
+        "CTRL-finger02.L",
+        "CTRL-finger02.R",
+        "CTRL-finger01.L",
+        "CTRL-finger01.R",
+        "CTRL-finger04.L",
+        "CTRL-finger04.R",
+        "CTRL-finger05.L",
+        "CTRL-finger05.R",
+        "CTRL-finger09.L",
+        "CTRL-finger09.R",
+        "CTRL-finger08.L",
+        "CTRL-finger08.R",
+        "CTRL-finger07.L",
+        "CTRL-finger07.R",
+        "CTRL-finger012.L",
+        "CTRL-finger012.R",
+        "CTRL-finger011.L",
+        "CTRL-finger011.R",
+        "CTRL-finger010.L",
+        "CTRL-finger010.R",
+        "CTRL-finger015.L",
+        "CTRL-finger015.R",
+        "CTRL-finger014.L",
+        "CTRL-finger014.R",
+        "TGT-pelvis"
+      ],
+      "weighted_groups": {
+        "DEF-spine": 1197,
+        "DEF-Chest": 1554,
+        "DEF-shoulder.L": 500,
+        "DEF-arm.L": 444,
+        "DEF-neck": 329,
+        "DEF-head": 68,
+        "DEF-shoulder.R": 384,
+        "DEF-arm.R": 369,
+        "DEF-pelvis": 691,
+        "DEF-shin-L": 35,
+        "DEF-shin-R": 35,
+        "DEF-leg.L": 17,
+        "DEF-leg.R": 17,
+        "DEF-lowerarm.L": 64,
+        "DEF-hand.L": 35,
+        "DEF-finger013.L": 5,
+        "DEF-lowerarm.R": 64,
+        "DEF-hand.R": 35,
+        "DEF-finger013.R": 5
+      },
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": [
+        "ARMATURE"
+      ]
+    },
+    {
+      "name": "Tweakers + hips + neck",
+      "type": "MESH",
+      "parent": null,
+      "collections": [
+        "WGTs"
+      ],
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions": [
+        0.98,
+        0.98,
+        0.0
+      ],
+      "hide_viewport": false,
+      "hide_render": false,
+      "triangles": 0,
+      "vertices": 32,
+      "materials": [],
+      "armature": null,
+      "vertex_groups": [],
+      "weighted_groups": {},
+      "uv_layers": [
+        "UVMap"
+      ],
+      "modifiers": []
+    }
+  ],
+  "images": [
+    {
+      "name": "texture.png",
+      "filepath": "//texture.png",
+      "packed": false,
+      "size": [
+        3000,
+        3000
+      ]
+    }
+  ],
+  "materials": [
+    "Material",
+    "testis"
+  ],
+  "actions": [
+    "00-aaa1",
+    "00-aaa2"
+  ]
+}

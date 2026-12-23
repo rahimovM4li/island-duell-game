@@ -6,6 +6,7 @@ Source and license: art/source/fps-hands/README.md.
 from pathlib import Path
 import math
 import random
+import sys
 import bpy
 from mathutils import Vector, Matrix, Quaternion
 
@@ -91,7 +92,10 @@ def posed_mesh(name, curls):
             local_axis = pb.bone.matrix_local.to_3x3().inverted() @ across
             pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = Quaternion(local_axis.normalized(), math.radians(angle))
-    for segment, angle in enumerate((48, 42, 28), 1):
+    # Keep the thumb on the opposite side of the grip. The closed knife
+    # thumb crossed the knuckles on the wider firearm grips.
+    opposition = (48, 42, 28) if name.startswith('hand_knife') else (38, 15, 8)
+    for segment, angle in enumerate(opposition, 1):
         pb = rig.pose.bones[f'thumb.{segment:02}.R']
         local_axis = pb.bone.matrix_local.to_3x3().inverted() @ direction
         pb.rotation_quaternion = Quaternion(local_axis.normalized(), math.radians(-angle))
@@ -100,16 +104,19 @@ def posed_mesh(name, curls):
     mesh = bpy.data.meshes.new_from_object(evaluated)
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
-    obj['grip_center'] = [0, .31, .08] if name == 'hand_support' else [0, .30, .055]
+    obj['grip_center'] = {
+        'hand_support': [0, .302, .098],
+        'hand_trigger': [-.004, .304, .085],
+    }.get(name, [0, .30, .055])
     # Rigid bone transforms preserve the source forearm length and cross-section.
     # Only the wrist/ elbow skin weights blend the two adjoining bone transforms.
     is_knife = name.startswith('hand_knife')
     elbow_target = Vector((-.08,-.58,-.06)) if is_knife else Vector(
-        (-.17,-.58,-.18) if name == 'hand_trigger' else (-.25,-.55,-.10))
+        (-.17,-.58,-.18) if name.startswith('hand_trigger') else (-.38,-.50,-.11))
     elbow_target.normalize(); elbow_target *= elbow.length
     forearm_rotation = elbow.rotation_difference(elbow_target)
     upper_direction = Vector((-.10,-.43,-.30) if is_knife else
-        ((-.28,-.42,-.30) if name == 'hand_trigger' else (-.12,-.55,-.10)))
+        ((-.28,-.42,-.30) if name.startswith('hand_trigger') else (-.35,-.49,-.14)))
     upper_rotation = (shoulder-elbow).rotation_difference(upper_direction)
     removed = {v.index for v in mesh.vertices if v.co.x > -1.5}
     for vert in mesh.vertices:
@@ -168,7 +175,7 @@ def posed_mesh(name, curls):
                       for joint in joints)
             if pad > .48:
                 poly.material_index = 2
-    if name == 'hand_support_close':
+    if name in ('hand_support_close', 'hand_support_bolt'):
         # Shape keys need identical topology. Re-pose the shoulder and elbow
         # after the shared support mesh has been cut into its material panels.
         old_elbow = elbow_target * 1.35
@@ -197,20 +204,31 @@ def add_pose_key(base, target, key_name):
 add_pose_key(models[0], posed_mesh('hand_knife_release', {
     **grip, 'middle': (55,65,35), 'ring': (35,40,25), 'pinky': (25,35,20),
 }), 'release')
-models.append(posed_mesh('hand_trigger', {
-    **grip, 'index': (30, 60, 35), 'middle': (80, 88, 52),
-    'ring': (84, 90, 52), 'pinky': (86, 90, 52),
-}))
-support_curl = {**grip, 'index': (50, 65, 35), 'middle': (55, 65, 35),
-                'ring': (60, 70, 35), 'pinky': (65, 70, 35)}
+for finger, angles in [('middle', (55,65,35)), ('ring', (35,40,25)), ('pinky', (25,35,20))]:
+    add_pose_key(models[0], posed_mesh(f'hand_knife_release_{finger}', {
+        **grip, finger: angles,
+    }), f'release_{finger}')
+# The knuckle line falls away towards the little finger. Reduce proximal
+# flexion progressively so the short fingers clear the same grip surface.
+trigger_curl = {
+    **grip, 'index': (15, 54, 35), 'middle': (57, 57, 38),
+    'ring': (40, 56, 42), 'pinky': (24, 53, 38),
+}
+trigger = posed_mesh('hand_trigger', trigger_curl)
+add_pose_key(trigger, posed_mesh('hand_trigger_pull', {
+    **trigger_curl, 'index': (23, 58, 35),
+}), 'pull')
+models.append(trigger)
+support_curl = {**grip, 'index': (32, 54, 36), 'middle': (35, 54, 38),
+                'ring': (22, 53, 38), 'pinky': (9, 41, 30)}
 support = posed_mesh('hand_support', support_curl)
 add_pose_key(support, posed_mesh('hand_support_close', {
-    **support_curl, 'index': (72, 82, 48), 'middle': (78, 88, 52),
-    'ring': (80, 90, 52), 'pinky': (82, 90, 52),
+    **support_curl, 'index': (54, 55, 40), 'middle': (56, 60, 42),
+    'ring': (44, 60, 42), 'pinky': (33, 54, 36),
 }), 'close')
 add_pose_key(support, posed_mesh('hand_support_bolt', {
-    **support_curl, 'index': (68, 78, 45), 'middle': (74, 82, 48),
-    'ring': (76, 84, 48), 'pinky': (78, 86, 48),
+    **support_curl, 'index': (64, 69, 45), 'middle': (67, 72, 45),
+    'ring': (56, 70, 48), 'pinky': (44, 62, 42),
 }), 'bolt')
 models.append(support)
 
@@ -223,6 +241,8 @@ bpy.ops.object.select_all(action='DESELECT')
 for obj in models: obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', use_selection=True,
     export_yup=False, export_apply=True, export_animations=False, export_extras=True)
+if '--export-only' in sys.argv:
+    sys.exit(0)
 for obj in models[1:]: obj.hide_render=True
 
 # Orthographic inspection of the actual baked mesh, with a grip-sized reference cylinder.

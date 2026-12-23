@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { WeaponType } from '@shared/constants';
 import type { PoiKind } from '@shared/worldgen';
-import { survivorKit } from './survivor-kit';
 
 const WEAPON_NAMES = [
   'pistol', 'rifle', 'shotgun', 'sniper',
@@ -20,7 +21,7 @@ const ENVIRONMENT_NAMES = [
   'bush', 'grass', 'stump', 'rock_chips', 'rubble', 'barrel',
   'brazier', 'torch', 'spawn_marker', 'ruin_wall', 'ruin_cap',
 ] as const;
-const ASSET_REVISION = '2026-09-23-knuckle-leather';
+const ASSET_REVISION = '2026-10-01-articulated-fingers';
 
 type AssetWeapon = (typeof WEAPON_NAMES)[number];
 type AssetLandmark = (typeof LANDMARK_NAMES)[number];
@@ -31,14 +32,24 @@ export interface CharacterAsset {
   group: THREE.Group;
   body: THREE.Mesh;
   head: THREE.Mesh;
+  hair: THREE.Mesh;
+  headPivot: THREE.Object3D;
   helmet: THREE.Mesh;
   weaponSocket: THREE.Group;
   armLeft: THREE.Object3D;
   armRight: THREE.Object3D;
   forearmLeft: THREE.Object3D;
   forearmRight: THREE.Object3D;
+  handLeft: THREE.Object3D;
+  handRight: THREE.Object3D;
   legLeft: THREE.Object3D;
   legRight: THREE.Object3D;
+  shinLeft: THREE.Object3D;
+  shinRight: THREE.Object3D;
+  footLeft: THREE.Object3D;
+  footRight: THREE.Object3D;
+  toeLeft: THREE.Object3D;
+  toeRight: THREE.Object3D;
 }
 
 export interface ViewHandAsset {
@@ -90,6 +101,7 @@ class GameAssetLibrary {
   private viewHand: THREE.Object3D | null = null;
   private viewHands = new Map<ViewHandPose, THREE.Object3D>();
   private middleIsland: THREE.Object3D | null = null;
+  private butterfly: THREE.Object3D | null = null;
   private atlasMaterial: THREE.MeshStandardMaterial | null = null;
 
   preload(renderer: THREE.WebGLRenderer): Promise<boolean> {
@@ -115,7 +127,7 @@ class GameAssetLibrary {
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
       const [
-        weaponGltf, propGltf, environmentGltf, landmarkGltf, characterGltf, middleIslandGltf, handsGltf,
+        weaponGltf, propGltf, environmentGltf, landmarkGltf, characterGltf, middleIslandGltf, handsGltf, knifeGltf,
       ] = await Promise.all([
         loader.loadAsync(publicAsset('weapons.glb')),
         loader.loadAsync(publicAsset('props.glb')),
@@ -124,6 +136,7 @@ class GameAssetLibrary {
         loader.loadAsync(publicAsset('character.glb')),
         loader.loadAsync(publicAsset('middle-island.glb')),
         loader.loadAsync(publicAsset('view-hands.glb')),
+        loader.loadAsync(publicAsset('butterfly.glb')),
       ]);
 
       const baseMaterial = new THREE.MeshStandardMaterial({
@@ -138,9 +151,29 @@ class GameAssetLibrary {
       this.prepareTemplates(propGltf.scene, baseMaterial);
       this.prepareTemplates(environmentGltf.scene, baseMaterial);
       this.prepareTemplates(landmarkGltf.scene, baseMaterial);
-      this.prepareTemplates(characterGltf.scene, baseMaterial);
+      this.prepareStandaloneTemplate(characterGltf.scene);
       this.prepareStandaloneTemplate(middleIslandGltf.scene);
       this.prepareStandaloneTemplate(handsGltf.scene);
+      this.prepareStandaloneTemplate(knifeGltf.scene);
+      this.butterfly = knifeGltf.scene.getObjectByName('butterfly-knife') ?? null;
+      if (!this.butterfly) throw new Error('Asset template missing: butterfly-knife');
+      // Broad studio reflections make the bevel readable in both sun and shade.
+      // Generated once, shared by all knives; no texture request or per-frame pass.
+      const environment = new RoomEnvironment();
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const reflection = pmrem.fromScene(environment, 0.04).texture;
+      reflection.userData.assetShared = true;
+      this.butterfly.traverse(object => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+          const metal = material as THREE.MeshStandardMaterial;
+          metal.envMap = reflection;
+          metal.envMapIntensity = 0.8;
+        }
+      });
+      environment.dispose();
+      pmrem.dispose();
       this.viewHands = collectTemplates(handsGltf.scene, ['knife', 'trigger', 'support'] as const, 'hand');
       this.weapons = collectTemplates(weaponGltf.scene, WEAPON_NAMES, 'weapon');
       this.props = collectTemplates(propGltf.scene, PROP_NAMES, 'prop');
@@ -149,7 +182,6 @@ class GameAssetLibrary {
       this.character = characterGltf.scene.getObjectByName('player_survivor') ?? null;
       if (!this.character) throw new Error('Asset template missing: player_survivor');
       this.viewHand = characterGltf.scene.getObjectByName('view_hand_root') ?? null;
-      if (!this.viewHand) throw new Error('Asset template missing: view_hand_root');
       this.middleIsland = middleIslandGltf.scene.getObjectByName('middle_island') ?? null;
       if (!this.middleIsland) throw new Error('Asset template missing: middle_island');
       baseMaterial.userData.assetShared = true;
@@ -165,6 +197,7 @@ class GameAssetLibrary {
       this.viewHand = null;
       this.viewHands.clear();
       this.middleIsland = null;
+      this.butterfly = null;
       console.warn('Compact game assets unavailable; using procedural fallback.', error);
       return false;
     }
@@ -191,11 +224,7 @@ class GameAssetLibrary {
     oldTextures.forEach((old) => old.dispose());
   }
 
-  /**
-   * The arena uses a small Blender-authored material palette rather than the
-   * shared atlas. Its geometry/materials are immutable and shared by the one
-   * match-scoped clone, so world disposal must not release loader templates.
-   */
+  /** Keep authored vertex colors and materials for standalone GLBs. */
   private prepareStandaloneTemplate(root: THREE.Object3D): void {
     root.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -233,6 +262,13 @@ class GameAssetLibrary {
   cloneWeapon(weapon: WeaponType | 'none'): THREE.Group | null {
     if (weapon === 'none') return null;
     return this.clone(this.weapons.get(weapon as AssetWeapon));
+  }
+
+  cloneButterfly(): THREE.Group | null {
+    if (!this.butterfly) return null;
+    const model = this.butterfly.clone(true) as THREE.Group;
+    model.userData.referenceKnife = true;
+    return model;
   }
 
   cloneLandmark(poi: PoiKind): THREE.Object3D | null {
@@ -294,40 +330,75 @@ class GameAssetLibrary {
   }
 
   cloneCharacter(color: number): CharacterAsset | null {
-    if (!this.character || !this.atlasMaterial) return null;
-    const group = this.character.clone(true) as THREE.Group;
+    if (!this.character) return null;
+    // The authored Soldier has its own 180° import correction. Keep that
+    // transform beneath a neutral actor root: gameplay writes yaw every
+    // snapshot and must not overwrite the model's local facing direction.
+    const model = cloneSkinned(this.character) as THREE.Group;
+    const group = new THREE.Group();
+    group.name = 'player_actor';
+    group.add(model);
+    group.userData.soldierVisualScale = Number(model.userData.legacy_visual_scale ?? 1);
+    group.userData.soldierGroundOffset = Number(model.userData.legacy_ground_offset ?? 0);
     const body = group.getObjectByName('player_body') as THREE.Mesh | undefined;
     const head = group.getObjectByName('player_head') as THREE.Mesh | undefined;
+    const hair = group.getObjectByName('player_hair') as THREE.Mesh | undefined;
+    const legs = group.getObjectByName('player_legs') as THREE.Mesh | undefined;
     const helmet = group.getObjectByName('player_helmet') as THREE.Mesh | undefined;
-    const weaponSocket = group.getObjectByName('player_weapon_socket') as THREE.Group | undefined;
-    const armLeft = group.getObjectByName('player_arm_l_pivot');
-    const armRight = group.getObjectByName('player_arm_r_pivot');
-    const forearmLeft = group.getObjectByName('player_forearm_l_pivot');
-    const forearmRight = group.getObjectByName('player_forearm_r_pivot');
-    const legLeft = group.getObjectByName('player_leg_l_pivot');
-    const legRight = group.getObjectByName('player_leg_r_pivot');
-    if (!body?.isMesh || !head?.isMesh || !helmet?.isMesh || !weaponSocket
-      || !armLeft || !armRight || !forearmLeft || !forearmRight || !legLeft || !legRight) return null;
+    const weaponSocket = new THREE.Group();
+    weaponSocket.name = 'player_weapon_socket';
+    weaponSocket.position.set(0, 0.06, 0);
+    weaponSocket.scale.setScalar(0.48);
+    group.getObjectByName('DEF-handR')?.add(weaponSocket);
+    const headPivot = group.getObjectByName('DEF-head');
+    // GLTFLoader removes dots from Blender bone names for animation paths.
+    const armLeft = group.getObjectByName('DEF-armL');
+    const armRight = group.getObjectByName('DEF-armR');
+    const forearmLeft = group.getObjectByName('DEF-lowerarmL');
+    const forearmRight = group.getObjectByName('DEF-lowerarmR');
+    const handLeft = group.getObjectByName('DEF-handL');
+    const handRight = group.getObjectByName('DEF-handR');
+    const legLeft = group.getObjectByName('DEF-legL');
+    const legRight = group.getObjectByName('DEF-legR');
+    const shinLeft = group.getObjectByName('DEF-shin-L');
+    const shinRight = group.getObjectByName('DEF-shin-R');
+    const footLeft = group.getObjectByName('DEF-footL');
+    const footRight = group.getObjectByName('DEF-footR');
+    const toeLeft = group.getObjectByName('DEF-toesL');
+    const toeRight = group.getObjectByName('DEF-toesR');
+    if (!body?.isMesh || !head?.isMesh || !hair?.isMesh || !legs?.isMesh || !helmet?.isMesh || !weaponSocket.parent
+      || !headPivot || !armLeft || !armRight || !forearmLeft || !forearmRight
+      || !handLeft || !handRight || !legLeft || !legRight
+      || !shinLeft || !shinRight || !footLeft || !footRight || !toeLeft || !toeRight) {
+      return null;
+    }
+    armLeft.rotation.x -= 0.9;
+    armRight.rotation.x -= 0.9;
+    group.userData.soldierArmRest = -0.9;
     const lod1 = findSemanticChild(group, 'visual_lod1');
     if (lod1) lod1.visible = false;
     group.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
-      const material = this.instanceMaterial();
-      // Cloth and skin stay matte; only hard equipment gets a restrained sheen.
-      if (mesh.name === 'player_gear' || mesh.name === 'player_helmet') {
-        material.roughness = 0.65;
-        material.metalness = 0.12;
-      }
-      if (mesh.name.startsWith('player_accent')) material.color.setHex(color);
-      mesh.material = material;
+      const needsPrivateMaterial = mesh === body || mesh === head || mesh === legs;
+      if (!needsPrivateMaterial) return;
+      const originals = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const materials = originals.map((original) => {
+        const material = original.clone() as THREE.MeshStandardMaterial;
+        material.userData.assetShared = false;
+        if (mesh === body || mesh === legs) {
+          material.color.lerp(new THREE.Color(color), 0.32);
+        }
+        return material;
+      });
+      mesh.material = Array.isArray(mesh.material) ? materials : materials[0];
     });
     helmet.visible = false;
-    group.add(survivorKit(color));
     group.userData.compactAsset = true;
     return {
-      group, body, head, helmet, weaponSocket,
-      armLeft, armRight, forearmLeft, forearmRight, legLeft, legRight,
+      group, body, head, hair, headPivot, helmet, weaponSocket,
+      armLeft, armRight, forearmLeft, forearmRight, handLeft, handRight,
+      legLeft, legRight, shinLeft, shinRight, footLeft, footRight, toeLeft, toeRight,
     };
   }
 
