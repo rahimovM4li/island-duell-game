@@ -2106,7 +2106,8 @@ export class Entities {
           this.viewWeapon.position.add(pivot.clone().applyQuaternion(beforeWrist))
             .sub(pivot.applyQuaternion(this.viewWeapon.quaternion));
         }
-        this.viewWeapon.position.x += pose.inspect * 0.09 - swing * 0.16;
+        // 0.1 keeps the reopening bite handle's arc right of the crosshair.
+        this.viewWeapon.position.x += pose.inspect * 0.1 - swing * 0.16;
         this.viewWeapon.position.y += pose.inspect * 0.015 + pose.wrist * 0.035;
         this.viewWeapon.position.z += pose.inspect * 0.018;
       }
